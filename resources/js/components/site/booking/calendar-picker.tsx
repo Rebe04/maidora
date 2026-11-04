@@ -11,7 +11,10 @@ const iso = (date: Date) => date.toISOString().slice(0, 10);
 const shift = (date: string, days: number) => iso(new Date(utc(date).getTime() + days * 86_400_000));
 const monthOf = (date: string) => date.slice(0, 7);
 
-function shiftMonth(date: string, months: number): string {
+/** "2026-11" → "November 2026" */
+export const monthName = (month: string) => monthFormat.format(utc(`${month}-01`));
+
+export function shiftMonth(date: string, months: number): string {
     const value = utc(date);
     const target = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + months, 1));
     const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
@@ -21,7 +24,7 @@ function shiftMonth(date: string, months: number): string {
 }
 
 /** Monday-first weeks covering the month; days of the next or previous month are null. */
-function weeks(month: string): (string | null)[][] {
+export function weeks(month: string): (string | null)[][] {
     const first = utc(`${month}-01`);
     const lead = (first.getUTCDay() + 6) % 7;
     const length = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
@@ -129,7 +132,7 @@ export function CalendarPicker({
                     <span className="sr-only">Previous month</span>
                 </button>
                 <p className="font-display text-ink flex items-center gap-2 text-xl" aria-live="polite">
-                    {monthFormat.format(utc(`${month}-01`))}
+                    {monthName(month)}
                     {loading && <LoaderCircle aria-label="Loading free times" className="text-teal-deep size-4 animate-spin" />}
                 </p>
                 <button

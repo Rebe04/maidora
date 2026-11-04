@@ -54,6 +54,7 @@ Route::get('welcome/{user}', CrewWelcomeController::class)->middleware(['guest',
 // "My jobs": cleaners' own page (no admin).
 Route::middleware(['auth', 'verified', 'can:access-crew'])->prefix('crew')->name('crew.')->group(function () {
     Route::get('/', [CrewPortalController::class, 'index'])->name('index');
+    Route::get('jobs/{booking}', [CrewPortalController::class, 'show'])->name('job');
     Route::post('jobs/{booking}/start', [CrewPortalController::class, 'start'])->name('start');
     Route::post('jobs/{booking}/finish', [CrewPortalController::class, 'finish'])->name('finish');
     Route::post('jobs/{booking}/note', [CrewPortalController::class, 'note'])->middleware('throttle:20,1')->name('note');

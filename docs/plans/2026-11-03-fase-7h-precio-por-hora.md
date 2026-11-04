@@ -130,3 +130,19 @@ Tarifas del cliente (con GST):
 - **Series:** una serie terminada se puede reiniciar ("Restart regular clean"). Vuelve a planificar desde hoy, incluidas las visitas que el fin canceló. Las visitas saltadas a mano siguen saltadas.
 - **"My jobs":** el nombre del equipo se muestra solo para equipos de verdad (no para un limpiador solo) y, en cada trabajo, solo si el limpiador está en más de un equipo.
 - Completar una reserva sigue siendo tarea del dueño ("Mark as completed", con precio final): "Finish" del limpiador solo registra la hora.
+
+## 8. Calendario y detalle para el limpiador (2026-11-04)
+
+**Hecho.** Tests: 414 en verde (5 nuevos en `CrewCalendarTest`). Pint, tsc, ESLint (archivos tocados), Prettier y `build:ssr` en verde. Render SSR de las dos páginas comprobado; sin QA en el navegador.
+
+- **"My jobs" con dos vistas:** selector **Upcoming | Calendar** (Upcoming por defecto, igual que antes). La vista y el mes van en la URL (`/crew?view=calendar&month=2026-11`), así que volver atrás o recargar los mantiene.
+- **Calendario:** mes con semanas de lunes a domingo, flechas de mes, hoy marcado y un punto por trabajo (hasta tres) en cada día. Al tocar un día se listan sus trabajos: horario, cliente, suburbio, servicio, "Not confirmed yet" y Started/Finished. Cada fila abre el trabajo. Día elegido al entrar: hoy si está en el mes, si no el primer día con trabajos.
+- **Rango:** desde el mes pasado hasta tres meses adelante (las series se planifican ~8 semanas). El servidor corrige un `month` fuera de rango o inválido.
+- **Datos:** `calendar` es un prop opcional de `crew.index`. Solo se envía cuando se muestra el calendario, y cambiar de mes recarga solo `view` y `calendar` (`only`). Las filas son breves y sin nada privado (ni dirección completa, ni acceso, teléfono o notas del cliente), ni siquiera el mismo día. Es una sola consulta con eager loads. Volver a Upcoming no hace pedido.
+- **Detalle:** `GET /crew/jobs/{booking}` (`crew.job`, página `crew/job`). Es la misma tarjeta que en la lista: `JobCard` pasó a `components/crew/job-card.tsx`, y el encabezado con "Sign out" a `components/crew/shell.tsx`. En la lista, el nombre del cliente abre el detalle. "Back" vuelve al calendario en ese mismo día si se llegó desde ahí (`?from=calendar` → `?view=calendar&month=…&day=…`); si no, vuelve a la lista.
+- **Permisos:** 404 si el trabajo es de otro equipo, si está cancelado o rechazado, o si cae fuera del rango. Start/Finish siguen siendo solo del día. La regla de privacidad no cambia: acceso, teléfono y notas del cliente solo el día del trabajo, tampoco en los días pasados.
+- **Trabajos pasados:** se ven sin acciones (sin Start/Finish) y muestran a qué hora empezó y terminó. La nota para la oficina sigue disponible, como ya permitía la ruta.
+
+**Decisiones**
+- El calendario y el detalle muestran trabajos pending, confirmed y **completed**, así el limpiador ve su historial aunque el dueño ya los haya marcado como completados. La lista Upcoming sigue mostrando solo los que tienen el horario reservado.
+- Sin carga diferida (lazy) del calendario: el chunk de `crew/index` pesa ~8 KB. Las utilidades de mes (`weeks`, `shiftMonth`, `monthName`) se exportan desde `calendar-picker.tsx` en vez de duplicarlas.

@@ -15,33 +15,46 @@ use Inertia\Response;
 
 /**
  * "My jobs" for cleaners, on their phone: their teams' cleans today and in the next two weeks,
- * with what to collect (the cleaner takes payment at the home). No other customers; access
- * codes and phone numbers only on the day.
+ * with what to collect (the cleaner takes payment at the home), and a month calendar of them.
+ * No other customers; access codes and phone numbers only on the day.
  */
 class CrewPortalController extends Controller
 {
     private const DAYS_AHEAD = 14;
 
+    /** On the calendar and their own pages: the jobs ahead, and the done ones to look back on. */
+    private const CALENDAR = [BookingStatus::Pending, BookingStatus::Confirmed, BookingStatus::Completed];
+
     public function index(Request $request): Response
     {
         $today = CarbonImmutable::today();
-        $crewIds = $request->user()->crews()->pluck('crews.id');
-        $bookings = Booking::query()->holdingSlot()
-            ->whereIn('crew_id', $crewIds)
-            ->where('starts_at', '>=', $today)->where('starts_at', '<', $today->addDays(self::DAYS_AHEAD + 1))
-            ->with([
-                'customer:id,name,phone', 'address', 'crew:id,name,color',
-                'events' => fn ($query) => $query->whereIn('type', ['started', 'finished']),
-                'notes' => fn ($query) => $query->where('for_crew', true)->oldest()->oldest('id')->with('user:id,name'),
-            ])
-            ->orderBy('starts_at')->orderBy('id')
-            ->get();
-        $checklists = Service::query()->whereIn('id', $bookings->pluck('service_id')->filter()->unique())->pluck('checklist', 'id');
+        $view = $request->query('view') === 'calendar' ? 'calendar' : 'upcoming';
+        $calendar = fn () => $this->calendar($request->user()->crews()->pluck('crews.id'), $this->month($request->query('month'), $today), $today);
 
         return Inertia::render('crew/index', [
             'today' => $today->toDateString(),
-            'teams' => $request->user()->crews()->orderBy('sort_order')->get(['crews.id', 'name', 'color', 'solo'])->map->only(['id', 'name', 'color', 'solo']),
-            'jobs' => $bookings->map(fn (Booking $booking) => $this->job($booking, $today, $checklists, $request->user()->id))->values(),
+            'view' => $view,
+            // Closures, so changing month reloads only the calendar.
+            'teams' => fn () => $request->user()->crews()->orderBy('sort_order')->get(['crews.id', 'name', 'color', 'solo'])->map->only(['id', 'name', 'color', 'solo']),
+            'jobs' => fn () => $this->upcoming($request, $today),
+            // The list is the usual way in: the calendar loads when asked for.
+            'calendar' => $view === 'calendar' ? $calendar : Inertia::optional($calendar),
+        ]);
+    }
+
+    /** One of their jobs on its own page, from the list or the calendar; past ones to look back on. */
+    public function show(Request $request, Booking $booking): Response
+    {
+        $this->authorizeJob($request, $booking);
+        $today = CarbonImmutable::today();
+        [$first, $last] = $this->months($today);
+        abort_unless(in_array($booking->status, self::CALENDAR, true) && $booking->starts_at->gte($first) && $booking->starts_at->lt($last->addMonth()), 404);
+        $booking->load($this->relations());
+
+        return Inertia::render('crew/job', [
+            'today' => $today->toDateString(),
+            'showTeam' => $request->user()->crews()->count() > 1,
+            'job' => $this->job($booking, $today, $this->checklists(collect([$booking])), $request->user()->id),
         ]);
     }
 
@@ -76,6 +89,103 @@ class CrewPortalController extends Controller
         return back()->with('success', 'Note sent to the office.');
     }
 
+    /** @return Collection<int, array<string, mixed>> */
+    private function upcoming(Request $request, CarbonImmutable $today): Collection
+    {
+        $bookings = Booking::query()->holdingSlot()
+            ->whereIn('crew_id', $request->user()->crews()->pluck('crews.id'))
+            ->where('starts_at', '>=', $today)->where('starts_at', '<', $today->addDays(self::DAYS_AHEAD + 1))
+            ->with($this->relations())
+            ->orderBy('starts_at')->orderBy('id')
+            ->get();
+        $checklists = $this->checklists($bookings);
+
+        return $bookings->map(fn (Booking $booking) => $this->job($booking, $today, $checklists, $request->user()->id))->values();
+    }
+
+    /**
+     * A month of their jobs in brief (when, who, which suburb, what), to pick one from:
+     * nothing private, whatever the day.
+     *
+     * @param  Collection<int, int>  $crewIds
+     * @return array<string, mixed>
+     */
+    private function calendar(Collection $crewIds, CarbonImmutable $month, CarbonImmutable $today): array
+    {
+        [$first, $last] = $this->months($today);
+
+        return [
+            'month' => $month->format('Y-m'),
+            'first' => $first->format('Y-m'),
+            'last' => $last->format('Y-m'),
+            'jobs' => Booking::query()->whereIn('status', self::CALENDAR)
+                ->whereIn('crew_id', $crewIds)
+                ->where('starts_at', '>=', $month)->where('starts_at', '<', $month->addMonth())
+                ->with(['customer:id,name', 'address:id,suburb', 'crew:id,name,color', 'events' => fn ($query) => $query->whereIn('type', ['started', 'finished'])])
+                ->orderBy('starts_at')->orderBy('id')
+                ->get()
+                ->map(fn (Booking $booking) => [
+                    'id' => $booking->id,
+                    'date' => $booking->starts_at->toDateString(),
+                    'startsAt' => $booking->starts_at->toIso8601String(),
+                    'endsAt' => $booking->ends_at->toIso8601String(),
+                    'pending' => $booking->status === BookingStatus::Pending,
+                    'team' => $booking->crew ? ['name' => $booking->crew->name, 'color' => $booking->crew->color] : null,
+                    'customer' => $booking->customer->name,
+                    'suburb' => $booking->address->suburb,
+                    'service' => $booking->service_title,
+                    'startedAt' => $this->event($booking, 'started'),
+                    'finishedAt' => $this->event($booking, 'finished'),
+                ])->values(),
+        ];
+    }
+
+    /**
+     * The months a cleaner can look through: last month (to look back) to three ahead
+     * (regular cleans are planned about eight weeks out).
+     *
+     * @return array{CarbonImmutable, CarbonImmutable}
+     */
+    private function months(CarbonImmutable $today): array
+    {
+        return [$today->startOfMonth()->subMonth(), $today->startOfMonth()->addMonths(3)];
+    }
+
+    /** The month asked for ("2026-11"), kept within those; this month otherwise. */
+    private function month(mixed $month, CarbonImmutable $today): CarbonImmutable
+    {
+        [$first, $last] = $this->months($today);
+        $asked = is_string($month) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) === 1
+            ? CarbonImmutable::createFromFormat('!Y-m', $month)
+            : $today->startOfMonth();
+
+        return $asked->max($first)->min($last);
+    }
+
+    /** @return array<int|string, mixed> */
+    private function relations(): array
+    {
+        return [
+            'customer:id,name,phone', 'address', 'crew:id,name,color',
+            'events' => fn ($query) => $query->whereIn('type', ['started', 'finished']),
+            'notes' => fn ($query) => $query->where('for_crew', true)->oldest()->oldest('id')->with('user:id,name'),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Booking>  $bookings
+     * @return Collection<int, mixed>
+     */
+    private function checklists(Collection $bookings): Collection
+    {
+        return Service::query()->whereIn('id', $bookings->pluck('service_id')->filter()->unique())->pluck('checklist', 'id');
+    }
+
+    private function event(Booking $booking, string $type): ?string
+    {
+        return $booking->events->firstWhere('type', $type)?->created_at?->toIso8601String();
+    }
+
     /**
      * @param  Collection<int, mixed>  $checklists
      * @return array<string, mixed>
@@ -83,7 +193,6 @@ class CrewPortalController extends Controller
     private function job(Booking $booking, CarbonImmutable $today, Collection $checklists, int $userId): array
     {
         $onTheDay = $booking->starts_at->isSameDay($today);
-        $event = fn (string $type) => $booking->events->firstWhere('type', $type)?->created_at?->toIso8601String();
 
         return [
             'id' => $booking->id,
@@ -111,8 +220,8 @@ class CrewPortalController extends Controller
             'onTheDay' => $onTheDay,
             'access' => $onTheDay ? $booking->address->access_instructions : null,
             'phone' => $onTheDay ? $booking->customer->phone : null,
-            'startedAt' => $event('started'),
-            'finishedAt' => $event('finished'),
+            'startedAt' => $this->event($booking, 'started'),
+            'finishedAt' => $this->event($booking, 'finished'),
             // The office's notes for them and their own, oldest first.
             'messages' => $booking->notes->map(fn (Note $note) => [
                 'id' => $note->id,
