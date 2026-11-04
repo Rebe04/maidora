@@ -1,0 +1,450 @@
+@import 'tailwindcss';
+
+/* Self-hosted (no render-blocking trip to Google Fonts). Newsreader keeps its optical-size axis. */
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+
+@plugin 'tailwindcss-animate';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Local fallbacks sized to match the web fonts' widths (measured), so text
+ * wraps the same before and after Figtree/Newsreader load: no layout shift.
+ */
+@font-face {
+    font-family: 'Figtree Fallback';
+    src: local('Arial'), local('Helvetica'), local('Roboto');
+    size-adjust: 99.7%;
+    ascent-override: 95%;
+    descent-override: 25%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Newsreader Fallback';
+    src: local('Georgia'), local('Noto Serif');
+    size-adjust: 100.8%;
+    ascent-override: 74%;
+    descent-override: 27%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Newsreader Fallback';
+    font-style: italic;
+    src: local('Georgia Italic'), local('Georgia-Italic'), local('Noto Serif Italic');
+    size-adjust: 91.2%;
+    ascent-override: 81%;
+    descent-override: 30%;
+    line-gap-override: 0%;
+}
+
+@theme {
+    --font-sans:
+        'Figtree Variable', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+    --font-display: 'Newsreader Variable', 'Newsreader Fallback', 'Iowan Old Style', Georgia, serif;
+
+    /* Maidora brand palette, sampled from the logo (#33A090) */
+    --color-teal: #33a090;
+    --color-teal-deep: #1f7a6c;
+    --color-teal-night: #0f3b35;
+    --color-mint: #e5f2ee;
+    --color-ink: #17302c;
+    --color-ink-soft: #4e605c;
+    --color-linen: #f6f3ec;
+    --color-paper: #fffdf8;
+    --color-sand: #ebe1cf;
+    --color-line: #ddd6c8;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+/* shadcn/ui tokens mapped to the Maidora palette (admin, auth and account screens). */
+:root {
+    --background: #f6f3ec;
+    --foreground: #17302c;
+    --card: #fffdf8;
+    --card-foreground: #17302c;
+    --popover: #fffdf8;
+    --popover-foreground: #17302c;
+    --primary: #1f7a6c;
+    --primary-foreground: #ffffff;
+    --secondary: #ebe1cf;
+    --secondary-foreground: #17302c;
+    --muted: #ebe1cf;
+    --muted-foreground: #4e605c;
+    --accent: #e5f2ee;
+    --accent-foreground: #17302c;
+    --destructive: #b42318;
+    --destructive-foreground: #ffffff;
+    --border: #ddd6c8;
+    --input: #ddd6c8;
+    --ring: #33a090;
+    --chart-1: #1f7a6c;
+    --chart-2: #33a090;
+    --chart-3: #0f3b35;
+    --chart-4: #ebe1cf;
+    --chart-5: #4e605c;
+    --radius: 0.875rem;
+    --sidebar-background: #0f3b35;
+    --sidebar-foreground: #e5f2ee;
+    --sidebar-primary: #33a090;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: rgba(255, 255, 255, 0.08);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgba(255, 255, 255, 0.12);
+    --sidebar-ring: #33a090;
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   Maidora marketing site
+   --------------------------------------------------------------------------- */
+
+@layer base {
+    /* Leave room for the sticky header when jumping to an anchor. */
+    [id] {
+        scroll-margin-top: 6rem;
+    }
+}
+
+@layer components {
+    .site-root ::selection {
+        background: var(--color-teal);
+        color: white;
+    }
+
+    .marquee-track {
+        animation: marquee 38s linear infinite;
+    }
+
+    .marquee-track:hover {
+        animation-play-state: paused;
+    }
+
+    .stamp-spin {
+        animation: stamp-spin 28s linear infinite;
+    }
+
+    /* Long-form text (Privacy, later the blog): the brand's editorial scale, used on the site and in the editor. */
+    .rich-text {
+        color: var(--color-ink-soft);
+        font-size: 1.0625rem;
+        line-height: 1.75;
+    }
+
+    .rich-text > * + * {
+        margin-top: 1.1em;
+    }
+
+    .rich-text h2,
+    .rich-text h3 {
+        color: var(--color-ink);
+        font-family: var(--font-display);
+        letter-spacing: -0.015em;
+        line-height: 1.15;
+    }
+
+    .rich-text h2 {
+        font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+        margin-top: 2em;
+    }
+
+    .rich-text h3 {
+        font-size: 1.35rem;
+        margin-top: 1.6em;
+    }
+
+    .rich-text > :first-child {
+        margin-top: 0;
+    }
+
+    .rich-text strong {
+        color: var(--color-ink);
+        font-weight: 600;
+    }
+
+    .rich-text a {
+        color: var(--color-teal-deep);
+        font-weight: 500;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--color-teal) 45%, transparent);
+        text-underline-offset: 0.2em;
+    }
+
+    .rich-text a:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .rich-text ul,
+    .rich-text ol {
+        padding-left: 1.4em;
+    }
+
+    .rich-text ul {
+        list-style: disc;
+    }
+
+    .rich-text ol {
+        list-style: decimal;
+    }
+
+    .rich-text li + li {
+        margin-top: 0.4em;
+    }
+
+    .rich-text li::marker {
+        color: var(--color-teal);
+    }
+
+    .rich-text blockquote {
+        border-left: 3px solid var(--color-teal);
+        color: var(--color-ink);
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        font-style: italic;
+        padding-left: 1.1em;
+    }
+
+    .rich-text hr {
+        border-color: var(--color-line);
+        margin: 2.2em 0;
+    }
+
+    /* Blog: photos inside the text, wider breathing room and a quiet caption. */
+    .rich-text figure {
+        margin-top: 2em;
+        margin-bottom: 2em;
+    }
+
+    .rich-text figcaption {
+        color: var(--color-ink-soft);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        margin-top: 0.75em;
+        text-align: center;
+    }
+
+    /* The editing area: a little tighter than the page. */
+    .rich-text-editor {
+        font-size: 0.975rem;
+    }
+
+    .rich-text-editor h2 {
+        margin-top: 1.4em;
+    }
+
+    /* Photography treatment: one warm, slightly muted family whatever the source. */
+    .photo-grade {
+        filter: saturate(0.88) contrast(1.03) sepia(0.06);
+    }
+
+    .photo-duotone {
+        filter: url(#maidora-duotone);
+    }
+
+    /* E13: a diagonal glint crosses primary buttons on hover. */
+    .btn-shine {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+    }
+
+    .btn-shine::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.32) 50%, transparent 65%);
+        transform: translateX(-110%);
+        pointer-events: none;
+    }
+
+    .btn-shine:hover::after,
+    .btn-shine:focus-visible::after {
+        transform: translateX(110%);
+        transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+@keyframes stamp-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes marquee {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+/*
+ * Page-hero entrances in plain CSS, so the copy (the LCP on phones) shows from
+ * the first paint instead of waiting for the JavaScript to hydrate.
+ * `--rise-step` staggers them; see `riseStep()` and `RiseWords`.
+ */
+.rise-in {
+    animation: rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--rise-step, 0) * 120ms);
+}
+
+.rise-word {
+    display: inline-block;
+    animation: rise-word 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(120ms + var(--rise-step, 0) * 70ms);
+}
+
+/* Held while the brand intro covers the page, so the hero rises as the intro wipes away. */
+html.intro-pending :is(.rise-in, .rise-word),
+html.intro-playing :is(.rise-in, .rise-word) {
+    animation-play-state: paused;
+}
+
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(28px);
+    }
+}
+
+@keyframes rise-word {
+    from {
+        transform: translateY(115%);
+    }
+}
+
+/* Error pages: the big sparkle turns and breathes slowly, the small ones twinkle. */
+.error-sparkle {
+    animation: error-sparkle 9s ease-in-out infinite;
+}
+
+.error-sparkle-small {
+    animation: error-twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes error-sparkle {
+    0%,
+    100% {
+        transform: rotate(0deg) scale(1);
+    }
+    50% {
+        transform: rotate(45deg) scale(1.06);
+    }
+}
+
+@keyframes error-twinkle {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.35;
+        transform: scale(0.7);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rise-in,
+    .rise-word {
+        animation: none;
+    }
+
+    .error-sparkle,
+    .error-sparkle-small {
+        animation: none;
+    }
+
+    .marquee-track {
+        animation: none;
+    }
+
+    .btn-shine::after {
+        display: none;
+    }
+
+    .stamp-spin {
+        animation: none;
+    }
+}

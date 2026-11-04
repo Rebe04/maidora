@@ -1,0 +1,96 @@
+/** A bookable service as the wizard offers it. */
+export interface BookingService {
+    id: number;
+    slug: string;
+    title: string;
+    asksFrequency: boolean;
+    /** The hours that can be booked, in minutes: the minimum, then every half hour. */
+    hours: number[];
+    /** Minutes suggested for a home, keyed `bedrooms|bathrooms`. */
+    suggested: Record<string, number>;
+    /** Cents added to every new booking; null while prices are hidden. */
+    fee: number | null;
+    /** Cents without the fee, keyed `minutes|frequency` (booked time plus extras); empty while prices are hidden. */
+    prices: Record<string, number>;
+}
+
+/** What the booking wizard offers (`App\Content\PublicPages::bookingWizard()`). */
+export interface BookingWizardData {
+    services: BookingService[];
+    /** `minutes` is the time each extra adds (and is charged for). */
+    extras: { id: number; name: string; description: string | null; minutes: number }[];
+    bedrooms: string[];
+    bathrooms: string[];
+    frequencies: { value: string; label: string }[];
+    windows: { key: string; label: string }[];
+    autoConfirm: boolean;
+    terms: string;
+}
+
+/** `GET /book/availability`, as the wizard reads it: for a month, the free arrival windows per day. */
+export interface BookingAvailability {
+    /** First and last bookable days. */
+    first: string;
+    last: string;
+    days: Record<string, string[]> | null;
+}
+
+/** Everything the wizard sends (`StoreBookingRequest`). */
+export type BookingForm = {
+    suburb: string;
+    service_id: number | null;
+    frequency: string;
+    bedrooms: string;
+    bathrooms: string;
+    /** The hours booked, in minutes; null books the time suggested for the home. */
+    minutes: number | null;
+    extras: number[];
+    date: string;
+    window_key: string;
+    name: string;
+    email: string;
+    phone: string;
+    line1: string;
+    line2: string;
+    postcode: string;
+    access_instructions: string;
+    parking: string;
+    pets: string;
+    customer_notes: string;
+    accept_terms: boolean;
+    website: string;
+};
+
+/** The clean as chosen: hours booked and planned (minutes), and the price with the fee in it (cents). */
+export interface WizardQuote {
+    booked: number;
+    minutes: number;
+    price: number | null;
+    fee: number | null;
+}
+
+/** Planned lengths go up in quarter hours (`App\Bookings\BookingQuote::STEP_MINUTES`). */
+const PLANNING_STEP = 15;
+
+/**
+ * The price of the clean as chosen, looked up in the service's table (no formula here), with the
+ * length booked and planned. Null price while prices are hidden or for a time the table doesn't have.
+ */
+export function quoteFor(
+    service: BookingService | undefined,
+    form: Pick<BookingForm, 'bedrooms' | 'bathrooms' | 'minutes' | 'extras'>,
+    frequency: string,
+    extras: BookingWizardData['extras'],
+): WizardQuote {
+    const booked = form.minutes ?? service?.suggested[`${form.bedrooms}|${form.bathrooms}`] ?? 0;
+    const added = extras.filter((extra) => form.extras.includes(extra.id)).reduce((sum, extra) => sum + extra.minutes, 0);
+    const minutes = Math.max(PLANNING_STEP, Math.ceil((booked + added) / PLANNING_STEP) * PLANNING_STEP);
+    const price = service?.prices[`${minutes}|${frequency}`];
+
+    return { booked, minutes, price: price === undefined || service?.fee == null ? null : price + service.fee, fee: service?.fee ?? null };
+}
+
+const dayFormat = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** "Tuesday 3 November" for a "2026-11-03" day. */
+export const longDay = (date: string) => dayFormat.format(new Date(`${date}T00:00:00Z`));

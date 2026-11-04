@@ -1,0 +1,120 @@
+<?php
+
+/*
+ * Curated launch photography (decision D4: licensed stock now, the client's
+ * own photos before launch). All from Pexels under the Pexels licence (free
+ * for commercial use, no attribution required); `source` keeps the origin.
+ *
+ * `home` lists the home page image slots (dot paths into the content),
+ * `pages` the slots of other editable pages by key, and `services` the
+ * service slugs a photo fills. PhotoSeeder only fills empty slots, each once.
+ */
+return [
+    [
+        'file' => 'hero-open-plan.jpg',
+        'title' => 'Stock · Open-plan living room',
+        'alt' => 'Bright open-plan living and dining room with white sofas and sunlight through sheer curtains',
+        'focal' => [50, 60],
+        'source' => 'https://www.pexels.com/photo/12715584/',
+        'home' => ['hero.image'],
+        'services' => [],
+    ],
+    [
+        'file' => 'reading-sofa.jpg',
+        'title' => 'Stock · Reading on the sofa',
+        'alt' => 'Woman relaxing with a book on a white sofa in a sunlit living room',
+        'focal' => [62, 50],
+        'source' => 'https://www.pexels.com/photo/7578223/',
+        'home' => ['approach.image'],
+        'pages' => ['about' => ['hero.image']],
+        'services' => [],
+    ],
+    [
+        'file' => 'wiping-surface.jpg',
+        'title' => 'Stock · Wiping a table',
+        'alt' => 'Hand wiping a white table with a grey microfibre cloth',
+        'focal' => [42, 45],
+        'source' => 'https://www.pexels.com/photo/6684752/',
+        'home' => ['why.image'],
+        'pages' => ['about' => ['gallery.photos.2.image']],
+        'services' => [],
+    ],
+    [
+        'file' => 'living-room.jpg',
+        'title' => 'Stock · Tidy living room',
+        'alt' => 'Tidy living room with a grey sofa, woven rug, bookshelves and plants',
+        'focal' => [45, 62],
+        'source' => 'https://www.pexels.com/photo/9565782/',
+        'home' => [],
+        'pages' => ['about' => ['gallery.photos.1.image']],
+        'services' => ['regular-house-cleaning-adelaide'],
+    ],
+    [
+        'file' => 'marble-kitchen.jpg',
+        'title' => 'Stock · Marble kitchen',
+        'alt' => 'Bright white kitchen with a marble island and polished floors',
+        'focal' => [50, 58],
+        'source' => 'https://www.pexels.com/photo/3718434/',
+        'home' => [],
+        'pages' => ['services' => ['hero.image']],
+        'services' => ['once-off-cleaning-adelaide'],
+    ],
+    [
+        'file' => 'moving-boxes.jpg',
+        'title' => 'Stock · Moving boxes',
+        'alt' => 'Packed moving boxes, one labelled kitchen, in a sunlit room',
+        'focal' => [40, 55],
+        'source' => 'https://www.pexels.com/photo/4246119/',
+        'home' => [],
+        'services' => ['move-in-move-out-cleaning-adelaide'],
+    ],
+    [
+        'file' => 'dinner-toast.jpg',
+        'title' => 'Stock · Dinner toast',
+        'alt' => 'Friends raising glasses over a dinner table set with food and candles',
+        'focal' => [50, 40],
+        'source' => 'https://www.pexels.com/photo/5638748/',
+        'home' => [],
+        'services' => ['event-cleaning-adelaide'],
+    ],
+    [
+        'file' => 'bath-towel.jpg',
+        'title' => 'Stock · Bath and towel',
+        'alt' => 'White bathtub with a folded towel over its edge',
+        'focal' => [55, 55],
+        'source' => 'https://www.pexels.com/photo/534116/',
+        'home' => ['steps.steps.0.image'],
+        'pages' => ['about' => ['gallery.photos.5.image']],
+        'services' => [],
+    ],
+    [
+        'file' => 'bright-bedroom.jpg',
+        'title' => 'Stock · Bright bedroom',
+        'alt' => 'Bright bedroom with white bedding, open shelves and green plants',
+        'focal' => [50, 58],
+        'source' => 'https://www.pexels.com/photo/5858234/',
+        'home' => ['steps.steps.1.image'],
+        'pages' => ['about' => ['story.image', 'gallery.photos.0.image']],
+        'services' => [],
+    ],
+    [
+        'file' => 'sofa-windows.jpg',
+        'title' => 'Stock · Sofa under tall windows',
+        'alt' => 'Light living room with a large white sectional sofa beneath tall windows',
+        'focal' => [60, 60],
+        'source' => 'https://www.pexels.com/photo/6510974/',
+        'home' => ['steps.steps.2.image'],
+        'pages' => ['about' => ['gallery.photos.3.image']],
+        'services' => [],
+    ],
+    [
+        'file' => 'dining-garden.jpg',
+        'title' => 'Stock · Dining room by the garden',
+        'alt' => 'Sunny dining room with a round table and large windows onto the garden',
+        'focal' => [45, 55],
+        'source' => 'https://www.pexels.com/photo/1571463/',
+        'home' => ['steps.steps.3.image', 'final_cta.image'],
+        'pages' => ['about' => ['gallery.photos.4.image']],
+        'services' => [],
+    ],
+];
