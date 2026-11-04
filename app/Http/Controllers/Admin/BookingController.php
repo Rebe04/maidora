@@ -321,6 +321,9 @@ class BookingController extends Controller
             return back()->withErrors(['conflicts' => implode("\n", $conflict->reasons)])->withInput();
         }
 
+        if (filled($data['crew_note'] ?? null)) {
+            $booking->notes()->create(['body' => trim($data['crew_note']), 'for_crew' => true, 'user_id' => $request->user()->id]);
+        }
         if ($fromQuote) {
             QuoteRequest::query()->findOrFail($data['quote_request_id'])->update(['booking_id' => $booking->id, 'status' => QuoteStatus::Won]);
         }

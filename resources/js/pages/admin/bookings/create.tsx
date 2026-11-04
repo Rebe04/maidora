@@ -154,6 +154,7 @@ export default function CreateBooking({ prefill, services, extras, crews, window
         status: 'confirmed',
         price: prefill.price === null ? '' : String(prefill.price),
         customer_notes: prefill.notes ?? '',
+        crew_note: '',
         notify: true as boolean,
     });
     const fieldErrors = errors as Partial<Record<string, string>>;
@@ -548,6 +549,20 @@ export default function CreateBooking({ prefill, services, extras, crews, window
                                 rows={3}
                                 value={data.customer_notes}
                                 onChange={(event) => setData('customer_notes', event.target.value)}
+                            />
+                        </Field>
+                        <Field
+                            id="booking-crew-note"
+                            label="Note for the cleaner"
+                            error={fieldErrors.crew_note}
+                            hint="Shows on their “My jobs”. They can reply there."
+                            wide
+                        >
+                            <Textarea
+                                id="booking-crew-note"
+                                rows={3}
+                                value={data.crew_note}
+                                onChange={(event) => setData('crew_note', event.target.value)}
                             />
                         </Field>
                         <label className="flex items-center gap-2.5 text-sm sm:col-span-2">

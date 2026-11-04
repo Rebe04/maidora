@@ -25,6 +25,9 @@ use LogicException;
  */
 final class SeriesGenerator
 {
+    /** Why ending a regular clean cancels its upcoming visits (a restart plans those dates again). */
+    private const ENDED = 'The regular clean ended.';
+
     public function __construct(private readonly BookingPlacer $placer) {}
 
     public static function make(): self
@@ -98,7 +101,10 @@ final class SeriesGenerator
             }
             $last = $series->generated_until ?? $series->starts_on;
             // Dates that already have a visit, whatever its status: a skipped (cancelled) visit stays skipped.
-            $taken = $series->bookings()->pluck('starts_at')->map(fn (CarbonImmutable $start) => $start->toDateString())->flip();
+            // Not those cancelled by ending the clean: a restart plans them again.
+            $taken = $series->bookings()
+                ->where(fn ($query) => $query->whereNull('cancel_reason')->orWhere('cancel_reason', '!=', self::ENDED))
+                ->pluck('starts_at')->map(fn (CarbonImmutable $start) => $start->toDateString())->flip();
 
             $created = 0;
             for ($date = $series->starts_on; $date->lte($until); $date = $date->addWeeks($interval)) {
@@ -120,10 +126,15 @@ final class SeriesGenerator
         $series->update(['status' => SeriesStatus::Paused]);
     }
 
-    /** Planning starts again from today; dates missed while paused aren't caught up. */
+    /**
+     * Planning starts again from today; dates missed while paused aren't caught up. An ended
+     * clean restarts the same way, and the visits its end cancelled are planned again.
+     */
     public function resume(BookingSeries $series, ?int $userId = null): int
     {
-        $series->update(['status' => SeriesStatus::Active]);
+        $series->update($series->status === SeriesStatus::Ended
+            ? ['status' => SeriesStatus::Active, 'ends_on' => null, 'generated_until' => null]
+            : ['status' => SeriesStatus::Active]);
 
         return $this->generate($series, $userId);
     }
@@ -139,7 +150,7 @@ final class SeriesGenerator
 
         $future = $series->bookings()->holdingSlot()->where('starts_at', '>=', now())->get();
         foreach ($future as $visit) {
-            BookingTransitions::apply($visit, BookingStatus::Cancelled, 'The regular clean ended.', 'team', $userId, notifyCustomer: false);
+            BookingTransitions::apply($visit, BookingStatus::Cancelled, self::ENDED, 'team', $userId, notifyCustomer: false);
         }
 
         return $future->count();

@@ -19,7 +19,7 @@ class Service extends Model
     use HasFactory;
 
     protected $fillable = [
-        'slug', 'title', 'short_title', 'heading', 'tag', 'summary', 'cta', 'highlights', 'icon', 'asks_frequency', 'image_asset_id', 'before_image_id', 'after_image_id',
+        'slug', 'title', 'short_title', 'heading', 'tag', 'summary', 'cta', 'highlights', 'checklist', 'icon', 'asks_frequency', 'image_asset_id', 'before_image_id', 'after_image_id',
         'hourly_rate', 'min_minutes', 'price_from', 'booking_fee',
         'seo_title', 'meta_description', 'sort_order', 'is_published',
         'is_bookable', 'duration_base', 'duration_per_bedroom', 'duration_per_bathroom',
@@ -29,6 +29,7 @@ class Service extends Model
     {
         return [
             'highlights' => 'array',
+            'checklist' => 'array',
             'icon' => ServiceIcon::class,
             'asks_frequency' => 'boolean',
             // Cents per cleaner-hour, the minimum booked (minutes), the price for that minimum

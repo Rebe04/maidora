@@ -409,7 +409,17 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
 
     const seriesAction = (action: 'pause' | 'resume' | 'end') => {
         if (!booking.series) return;
-        if (action === 'end' && !window.confirm('End this regular clean? Its upcoming visits are cancelled (no email is sent for each).')) return;
+        if (
+            action === 'end' &&
+            !window.confirm('End this regular clean? Its upcoming visits are cancelled (no email is sent for each). You can restart it later.')
+        )
+            return;
+        if (
+            action === 'resume' &&
+            booking.series.status === 'Ended' &&
+            !window.confirm('Restart this regular clean? Its visits are planned again from today (no email is sent for each).')
+        )
+            return;
         router.patch(route('admin.series.status', booking.series.id), { action }, { preserveScroll: true });
     };
 
@@ -681,7 +691,7 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
                                                     Pause
                                                 </Button>
                                             )}
-                                            {booking.series.status === 'Paused' && (
+                                            {booking.series.status !== 'Active' && (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -689,7 +699,7 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
                                                     onClick={() => seriesAction('resume')}
                                                     className="rounded-full"
                                                 >
-                                                    Resume
+                                                    {booking.series.status === 'Ended' ? 'Restart regular clean' : 'Resume'}
                                                 </Button>
                                             )}
                                             {booking.series.status !== 'Ended' && (

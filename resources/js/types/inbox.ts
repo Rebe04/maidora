@@ -13,6 +13,8 @@ export interface TeamMember {
 export interface Note {
     id: number;
     body: string;
+    /** A booking's note shown to its cleaner on "My jobs" (or written by them). */
+    forCrew: boolean;
     author: string | null;
     userId: number | null;
     createdAt: string;

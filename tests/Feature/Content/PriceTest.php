@@ -194,7 +194,7 @@ class PriceTest extends TestCase
         $payload = [
             'slug' => $service->slug, 'title' => $service->title, 'short_title' => $service->short_title, 'heading' => $service->heading,
             'tag' => $service->tag, 'summary' => $service->summary, 'cta' => $service->cta, 'icon' => $service->icon->value,
-            'asks_frequency' => true, 'highlights' => ['One'], 'faq_ids' => [], 'is_published' => true,
+            'asks_frequency' => true, 'highlights' => ['One'], 'checklist' => [], 'faq_ids' => [], 'is_published' => true,
             'hourly_rate' => '60', 'min_minutes' => 180, 'price_from' => '260.50', 'booking_fee' => null,
         ];
 

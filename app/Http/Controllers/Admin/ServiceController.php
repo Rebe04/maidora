@@ -121,6 +121,7 @@ class ServiceController extends Controller
                 'price_from' => $service->price_from === null ? null : $service->price_from / 100,
                 'booking_fee' => $service->booking_fee / 100,
                 'highlights' => $service->highlights,
+                'checklist' => $service->checklist ?? [],
                 'image' => $service->image?->toImage(),
                 'before_image' => $service->beforeImage?->toImage(),
                 'after_image' => $service->afterImage?->toImage(),

@@ -56,6 +56,8 @@ class AdminBookingRequest extends FormRequest
             // Dollars, booking fee included; empty uses the price for the hours.
             'price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:100000'],
             'customer_notes' => ['nullable', 'string', 'max:2000'],
+            // Shows on the cleaner's "My jobs" as a note from the office.
+            'crew_note' => ['nullable', 'string', 'max:2000'],
             'notify' => ['boolean'],
         ];
     }

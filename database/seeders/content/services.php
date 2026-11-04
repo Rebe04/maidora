@@ -24,6 +24,16 @@ return [
             'Focus on the rooms and tasks you choose',
             'A practical routine that keeps your home under control',
         ],
+        // What the cleaner checks off at every visit ("My jobs"); only cleaners see it.
+        'checklist' => [
+            'Kitchen benches, sink and splashback',
+            'Stovetop and outside of appliances',
+            'Bathrooms: shower, bath, basin and toilet',
+            'Mirrors and glass',
+            'Dust reachable surfaces',
+            'Vacuum and mop floors',
+            'Empty the bins',
+        ],
         'faq_questions' => [
             'Can I book weekly or fortnightly cleaning?',
             'What is included in a regular house clean?',
@@ -50,6 +60,17 @@ return [
             'Preparing your home for visitors',
             'Catching up after a busy period',
             'Refreshing your home or taking cleaning off your list',
+        ],
+        // What the cleaner checks off at every visit ("My jobs"); only cleaners see it.
+        'checklist' => [
+            'Kitchen benches, sink and splashback',
+            'Stovetop, inside the microwave and outside of appliances',
+            'Bathrooms: shower, bath, basin, toilet and tiles',
+            'Mirrors and glass',
+            'Skirting boards, light switches and door handles',
+            'Dust all reachable surfaces',
+            'Vacuum and mop floors',
+            'Empty the bins',
         ],
         'faq_questions' => [
             'How much does house cleaning cost in Adelaide?',
@@ -78,6 +99,17 @@ return [
             'Preparing to leave, or settling into a new home',
             'Share an agent’s checklist or specific requirements',
         ],
+        // What the cleaner checks off at every visit ("My jobs"); only cleaners see it.
+        'checklist' => [
+            'Inside cupboards and drawers',
+            'Inside the oven, stovetop and rangehood',
+            'Kitchen benches, sink and splashback',
+            'Bathrooms: shower, bath, basin, toilet and tiles',
+            'Mirrors and glass',
+            'Marks on walls, skirting boards and doors',
+            'Window tracks and sills',
+            'Vacuum and mop floors',
+        ],
         'faq_questions' => [
             'Does Maidora provide move-out cleaning?',
             'Do you guarantee the return of my rental bond?',
@@ -104,6 +136,15 @@ return [
             'Pre-event preparation',
             'Post-event cleaning',
             'Private celebrations and family gatherings at home',
+        ],
+        // What the cleaner checks off at every visit ("My jobs"); only cleaners see it.
+        'checklist' => [
+            'Collect rubbish and empty the bins',
+            'Clear and wipe tables and benches',
+            'Kitchen: dishes, sink and benches',
+            'Bathrooms: basin and toilet',
+            'Spot-clean spills and marks',
+            'Vacuum and mop floors',
         ],
         'faq_questions' => [
             'Can Maidora clean before or after an event?',

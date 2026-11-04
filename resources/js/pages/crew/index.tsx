@@ -1,4 +1,5 @@
 import { crewColor, formatTimeOf } from '@/components/admin/bookings/shared';
+import { formatDateTime } from '@/components/admin/inbox/format';
 import { longDay } from '@/components/site/booking/types';
 import { money } from '@/components/site/format';
 import { Sparkle } from '@/components/site/ui';
@@ -35,12 +36,36 @@ interface CrewJob {
     phone: string | null;
     startedAt: string | null;
     finishedAt: string | null;
+    /** The office's notes for them and their own, oldest first. */
+    messages: { id: number; body: string; from: string; createdAt: string }[];
 }
 
 interface CrewPageProps {
     today: string;
-    teams: { id: number; name: string; color: string }[];
+    /** Solo: the team is just them, so it isn't named. */
+    teams: { id: number; name: string; color: string; solo: boolean }[];
     jobs: CrewJob[];
+}
+
+/** Notes between the office and the cleaner about this job. */
+function Messages({ job }: { job: CrewJob }) {
+    if (job.messages.length === 0) return null;
+
+    return (
+        <div className="mt-4">
+            <p className="text-ink text-sm font-semibold">Notes</p>
+            <ul className="mt-2 space-y-2">
+                {job.messages.map((message) => (
+                    <li key={message.id} className={cn('rounded-xl px-3 py-2 text-sm', message.from === 'You' ? 'bg-linen/60' : 'bg-mint')}>
+                        <p className="text-ink break-words whitespace-pre-line">{message.body}</p>
+                        <p className="text-ink-soft mt-1 text-xs">
+                            {message.from} · {formatDateTime(message.createdAt)}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
 }
 
 /** A note for the office about this job. */
@@ -78,7 +103,7 @@ function NoteForm({ job }: { job: CrewJob }) {
     );
 }
 
-function JobCard({ job }: { job: CrewJob }) {
+function JobCard({ job, showTeam }: { job: CrewJob; showTeam: boolean }) {
     const color = crewColor(job.team?.color);
     const act = (action: 'crew.start' | 'crew.finish') => router.post(route(action, job.id), {}, { preserveScroll: true });
 
@@ -90,7 +115,7 @@ function JobCard({ job }: { job: CrewJob }) {
                 </p>
                 <p className="text-ink-soft text-sm">
                     Arriving {job.arrival}
-                    {job.team && ` · ${job.team.name}`}
+                    {showTeam && job.team && ` · ${job.team.name}`}
                 </p>
             </div>
             {job.pending && (
@@ -209,6 +234,7 @@ function JobCard({ job }: { job: CrewJob }) {
                 </div>
             )}
 
+            <Messages job={job} />
             <NoteForm job={job} />
         </article>
     );
@@ -219,6 +245,9 @@ export default function CrewJobs({ today, teams, jobs }: CrewPageProps) {
     const todays = jobs.filter((job) => job.date === today);
     const later = jobs.filter((job) => job.date !== today);
     const days = [...new Set(later.map((job) => job.date))];
+    const named = teams.filter((team) => !team.solo);
+    // Which team a job is for only matters to someone on more than one.
+    const showTeam = teams.length > 1;
 
     return (
         <div className="site-root bg-linen text-ink min-h-screen">
@@ -243,7 +272,7 @@ export default function CrewJobs({ today, teams, jobs }: CrewPageProps) {
             <main className="mx-auto max-w-2xl px-4 py-6">
                 <p className="text-ink-soft text-sm">
                     Hi {auth.user.name.split(' ')[0]}
-                    {teams.length > 0 && ` · ${teams.map((team) => team.name).join(', ')}`}
+                    {named.length > 0 && ` · ${named.map((team) => team.name).join(', ')}`}
                 </p>
                 {flash.success && (
                     <p role="status" className="bg-mint text-ink mt-4 rounded-2xl px-4 py-3 text-sm">
@@ -259,7 +288,7 @@ export default function CrewJobs({ today, teams, jobs }: CrewPageProps) {
                     ) : (
                         <div className="mt-4 space-y-4">
                             {todays.map((job) => (
-                                <JobCard key={job.id} job={job} />
+                                <JobCard key={job.id} job={job} showTeam={showTeam} />
                             ))}
                         </div>
                     )}
@@ -275,7 +304,7 @@ export default function CrewJobs({ today, teams, jobs }: CrewPageProps) {
                                     {later
                                         .filter((job) => job.date === day)
                                         .map((job) => (
-                                            <JobCard key={job.id} job={job} />
+                                            <JobCard key={job.id} job={job} showTeam={showTeam} />
                                         ))}
                                 </div>
                             </div>

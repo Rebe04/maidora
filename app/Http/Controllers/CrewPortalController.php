@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\BookingStatus;
 use App\Models\Booking;
+use App\Models\Note;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -28,15 +29,19 @@ class CrewPortalController extends Controller
         $bookings = Booking::query()->holdingSlot()
             ->whereIn('crew_id', $crewIds)
             ->where('starts_at', '>=', $today)->where('starts_at', '<', $today->addDays(self::DAYS_AHEAD + 1))
-            ->with(['customer:id,name,phone', 'address', 'crew:id,name,color', 'events' => fn ($query) => $query->whereIn('type', ['started', 'finished'])])
+            ->with([
+                'customer:id,name,phone', 'address', 'crew:id,name,color',
+                'events' => fn ($query) => $query->whereIn('type', ['started', 'finished']),
+                'notes' => fn ($query) => $query->where('for_crew', true)->oldest()->oldest('id')->with('user:id,name'),
+            ])
             ->orderBy('starts_at')->orderBy('id')
             ->get();
-        $highlights = Service::query()->whereIn('id', $bookings->pluck('service_id')->filter()->unique())->pluck('highlights', 'id');
+        $checklists = Service::query()->whereIn('id', $bookings->pluck('service_id')->filter()->unique())->pluck('checklist', 'id');
 
         return Inertia::render('crew/index', [
             'today' => $today->toDateString(),
-            'teams' => $request->user()->crews()->orderBy('sort_order')->get(['crews.id', 'name', 'color'])->map->only(['id', 'name', 'color']),
-            'jobs' => $bookings->map(fn (Booking $booking) => $this->job($booking, $today, $highlights))->values(),
+            'teams' => $request->user()->crews()->orderBy('sort_order')->get(['crews.id', 'name', 'color', 'solo'])->map->only(['id', 'name', 'color', 'solo']),
+            'jobs' => $bookings->map(fn (Booking $booking) => $this->job($booking, $today, $checklists, $request->user()->id))->values(),
         ]);
     }
 
@@ -65,16 +70,17 @@ class CrewPortalController extends Controller
     {
         $this->authorizeJob($request, $booking);
         $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
-        $booking->notes()->create(['body' => trim($data['body']), 'user_id' => $request->user()->id]);
+        // Part of the job's conversation: they see it with the office's notes for them.
+        $booking->notes()->create(['body' => trim($data['body']), 'for_crew' => true, 'user_id' => $request->user()->id]);
 
         return back()->with('success', 'Note sent to the office.');
     }
 
     /**
-     * @param  Collection<int, mixed>  $highlights
+     * @param  Collection<int, mixed>  $checklists
      * @return array<string, mixed>
      */
-    private function job(Booking $booking, CarbonImmutable $today, Collection $highlights): array
+    private function job(Booking $booking, CarbonImmutable $today, Collection $checklists, int $userId): array
     {
         $onTheDay = $booking->starts_at->isSameDay($today);
         $event = fn (string $type) => $booking->events->firstWhere('type', $type)?->created_at?->toIso8601String();
@@ -96,7 +102,7 @@ class CrewPortalController extends Controller
             // Cents: the final price once the office sets it, otherwise the price booked.
             'toCollect' => $booking->price_final ?? $booking->price_estimate,
             'extras' => array_column($booking->extras ?? [], 'name'),
-            'checklist' => array_values(array_filter((array) ($highlights[$booking->service_id] ?? []), 'is_string')),
+            'checklist' => array_values(array_filter((array) ($checklists[$booking->service_id] ?? []), 'is_string')),
             // Customers sometimes write door codes here: on the day, like the access details.
             'notes' => $onTheDay ? $booking->customer_notes : null,
             'parking' => $booking->address->parking,
@@ -107,6 +113,13 @@ class CrewPortalController extends Controller
             'phone' => $onTheDay ? $booking->customer->phone : null,
             'startedAt' => $event('started'),
             'finishedAt' => $event('finished'),
+            // The office's notes for them and their own, oldest first.
+            'messages' => $booking->notes->map(fn (Note $note) => [
+                'id' => $note->id,
+                'body' => $note->body,
+                'from' => $note->user_id === $userId ? 'You' : ($note->user?->name ?? 'The office'),
+                'createdAt' => $note->created_at->toIso8601String(),
+            ])->values(),
         ];
     }
 

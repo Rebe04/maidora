@@ -122,3 +122,11 @@ Tarifas del cliente (con GST):
 - `DemoSeeder`: el limpiador demo ahora es un limpiador solo, "Demo Cleaner" (sin la constante `TEAM`). Una base que ya tenga el "Demo team" lo conserva. Si se vuelve a correr el seeder, se crea además "Demo Cleaner".
 - Los limpiadores existentes figuran como "Invited" hasta su próximo inicio de sesión (no hay forma fiable de saber quién ya entró).
 - Base local migrada.
+
+## 7. Notas para el limpiador, checklist y series reiniciables (2026-11-04)
+
+- **Notas compartidas:** `notes.for_crew`. En la ficha de una reserva, la casilla "The cleaner sees this" viene marcada; desmarcada, la nota queda solo para la oficina. Al crear una reserva hay un campo "Note for the cleaner". Las notas del limpiador también se comparten, así que "My jobs" muestra la conversación del trabajo y la oficina ve todo marcado.
+- **Checklist propia:** `services.checklist`, editable en el servicio ("Cleaner checklist"). Antes "My jobs" mostraba los textos "Ideal for" de la web. La migración carga listas iniciales por slug, las mismas de la semilla.
+- **Series:** una serie terminada se puede reiniciar ("Restart regular clean"). Vuelve a planificar desde hoy, incluidas las visitas que el fin canceló. Las visitas saltadas a mano siguen saltadas.
+- **"My jobs":** el nombre del equipo se muestra solo para equipos de verdad (no para un limpiador solo) y, en cada trabajo, solo si el limpiador está en más de un equipo.
+- Completar una reserva sigue siendo tarea del dueño ("Mark as completed", con precio final): "Finish" del limpiador solo registra la hora.

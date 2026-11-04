@@ -30,6 +30,7 @@ class ServiceAdminTest extends TestCase
             'icon' => 'sparkles',
             'asks_frequency' => false,
             'highlights' => ['Streak-free glass', 'Tracks and sills'],
+            'checklist' => ['Inside and outside glass', 'Tracks'],
             'faq_ids' => [],
             'image_asset_id' => null,
             'seo_title' => null,
@@ -56,6 +57,7 @@ class ServiceAdminTest extends TestCase
         $service = Service::firstWhere('slug', 'window-cleaning-adelaide');
         $response->assertSessionHasNoErrors()->assertRedirect("/admin/services/{$service->id}/edit");
         $this->assertSame($faqs, $service->faqs->pluck('id')->all());
+        $this->assertSame(['Inside and outside glass', 'Tracks'], $service->checklist);
         $this->assertSame(4, $service->sort_order);
         $this->get('/window-cleaning-adelaide')->assertOk();
     }

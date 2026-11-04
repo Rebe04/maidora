@@ -29,9 +29,14 @@ class NoteController extends Controller
         $model = self::NOTABLE[$inbox] ?? abort(404);
         $notable = $model::query()->findOrFail($id);
 
-        $data = $request->validate(['body' => ['required', 'string', 'max:5000']]);
+        $data = $request->validate(['body' => ['required', 'string', 'max:5000'], 'for_crew' => ['boolean']]);
 
-        $notable->notes()->create(['body' => trim($data['body']), 'user_id' => $request->user()->id]);
+        $notable->notes()->create([
+            'body' => trim($data['body']),
+            // Only a booking has a cleaner to share it with.
+            'for_crew' => $inbox === 'bookings' && ($data['for_crew'] ?? false),
+            'user_id' => $request->user()->id,
+        ]);
 
         return back()->with('success', 'Note added.');
     }

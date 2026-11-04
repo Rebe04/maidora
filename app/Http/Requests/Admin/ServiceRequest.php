@@ -43,6 +43,9 @@ class ServiceRequest extends FormRequest
             'booking_fee' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:1000'],
             'highlights' => ['required', 'array', 'min:1', 'max:6'],
             'highlights.*' => ['required', 'string', 'max:120'],
+            // The cleaner's list on "My jobs"; empty shows none.
+            'checklist' => ['present', 'array', 'max:20'],
+            'checklist.*' => ['required', 'string', 'max:120'],
             'image_asset_id' => ['nullable', 'integer', 'exists:assets,id', new AssetHasAltText],
             'before_image_id' => ['nullable', 'integer', 'exists:assets,id', new AssetHasAltText],
             'after_image_id' => ['nullable', 'integer', 'exists:assets,id', 'different:before_image_id', new AssetHasAltText],
@@ -69,6 +72,7 @@ class ServiceRequest extends FormRequest
             'slug.regex' => 'Use lowercase letters, numbers and dashes only.',
             'slug.unique' => 'Another service already uses this address.',
             'highlights.*.required' => 'Fill in or remove empty lines.',
+            'checklist.*.required' => 'Fill in or remove empty lines.',
             'hourly_rate.decimal' => 'Use dollars and cents, e.g. 40 or 42.50.',
             'hourly_rate.min' => 'Leave it empty to show no price for this service.',
             'hourly_rate.required_if_accepted' => 'Online bookings are priced by the hour: enter the hourly rate.',

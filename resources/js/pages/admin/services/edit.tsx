@@ -39,6 +39,7 @@ interface EditableService {
     price_from: number | null;
     booking_fee: number;
     highlights: string[];
+    checklist: string[];
     image: SiteImageData | null;
     before_image: SiteImageData | null;
     after_image: SiteImageData | null;
@@ -77,6 +78,7 @@ type ServiceForm = {
     price_from: string;
     booking_fee: string;
     highlights: string[];
+    checklist: string[];
     image_asset_id: number | null;
     before_image_id: number | null;
     after_image_id: number | null;
@@ -189,6 +191,7 @@ function ServiceEdit({ service, allFaqs, icons, reservedSlugs }: ServiceEditProp
         price_from: service?.price_from?.toString() ?? '',
         booking_fee: service?.booking_fee ? service.booking_fee.toString() : '',
         highlights: service?.highlights ?? [''],
+        checklist: service?.checklist ?? [],
         image_asset_id: service?.image?.id ?? null,
         before_image_id: service?.before_image?.id ?? null,
         after_image_id: service?.after_image?.id ?? null,
@@ -344,6 +347,24 @@ function ServiceEdit({ service, allFaqs, icons, reservedSlugs }: ServiceEditProp
                                     addLabel="Add reason"
                                     errors={fieldErrors}
                                     errorKey="highlights"
+                                />
+                            </Field>
+                        </FormSection>
+
+                        <FormSection
+                            title="Cleaner checklist"
+                            description="What the cleaner checks off at every visit of this service, on their “My jobs”. Only cleaners see it."
+                        >
+                            <Field id="checklist" label="Tasks" wide>
+                                <ListField
+                                    id="checklist"
+                                    value={data.checklist}
+                                    onChange={(checklist) => setData('checklist', checklist)}
+                                    max={20}
+                                    itemMax={120}
+                                    addLabel="Add task"
+                                    errors={fieldErrors}
+                                    errorKey="checklist"
                                 />
                             </Field>
                         </FormSection>

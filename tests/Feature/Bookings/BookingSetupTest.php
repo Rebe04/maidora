@@ -295,7 +295,7 @@ class BookingSetupTest extends TestCase
         $payload = [
             'slug' => $service->slug, 'title' => $service->title, 'short_title' => $service->short_title, 'heading' => $service->heading,
             'tag' => $service->tag, 'summary' => $service->summary, 'cta' => $service->cta, 'icon' => 'sparkles', 'asks_frequency' => false,
-            'highlights' => ['Fast'], 'faq_ids' => [], 'is_published' => true,
+            'highlights' => ['Fast'], 'checklist' => [], 'faq_ids' => [], 'is_published' => true,
         ];
 
         // Bookable needs an hourly rate (and a rate its minimum); the suggested times are optional.

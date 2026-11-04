@@ -48,8 +48,9 @@ class SeriesController extends Controller
     {
         $data = $request->validate(['action' => ['required', Rule::in(['pause', 'resume', 'end'])]]);
 
-        if ($series->status === SeriesStatus::Ended) {
-            return back()->with('error', 'This regular clean has ended. Set up a new one from a booking.');
+        $ended = $series->status === SeriesStatus::Ended;
+        if ($ended && $data['action'] !== 'resume') {
+            return back()->with('error', 'This regular clean has ended. Restart it to plan its visits again.');
         }
 
         $generator = SeriesGenerator::make();
@@ -63,7 +64,7 @@ class SeriesController extends Controller
         if ($data['action'] === 'resume') {
             $planned = $generator->resume($series, $request->user()->id);
 
-            return back()->with('success', "Regular clean resumed: {$planned} new ".($planned === 1 ? 'visit' : 'visits').' planned.');
+            return back()->with('success', 'Regular clean '.($ended ? 'restarted' : 'resumed').": {$planned} new ".($planned === 1 ? 'visit' : 'visits').' planned.');
         }
 
         $cancelled = $generator->end($series, $request->user()->id);

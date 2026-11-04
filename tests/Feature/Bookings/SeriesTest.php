@@ -158,7 +158,16 @@ class SeriesTest extends TestCase
         $this->assertSame(0, $series->bookings()->holdingSlot()->where('starts_at', '>=', now())->count());
         $this->assertSame(BookingStatus::Confirmed, $series->bookings()->whereDate('starts_at', '2026-11-03')->sole()->status);
         Event::assertDispatched(BookingStatusChanged::class, fn (BookingStatusChanged $event) => ! $event->notifyCustomer);
-        $this->actingAs($owner)->patch("/admin/series/{$series->id}/status", ['action' => 'resume'])->assertSessionHas('error');
+        $this->actingAs($owner)->patch("/admin/series/{$series->id}/status", ['action' => 'pause'])->assertSessionHas('error');
+
+        // Restarted: the visits the end cancelled are planned again, the same eight weeks ahead.
+        $cancelled = $series->bookings()->where('status', BookingStatus::Cancelled)->count();
+        $this->actingAs($owner)->patch("/admin/series/{$series->id}/status", ['action' => 'resume'])
+            ->assertSessionHas('success', "Regular clean restarted: {$cancelled} new visits planned.");
+        $series->refresh();
+        $this->assertSame(SeriesStatus::Active, $series->status);
+        $this->assertNull($series->ends_on);
+        $this->assertSame($cancelled, $series->bookings()->holdingSlot()->where('starts_at', '>=', now())->count());
     }
 
     public function test_this_and_future_visits_change_together_except_ones_changed_on_their_own(): void

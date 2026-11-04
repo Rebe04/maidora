@@ -108,9 +108,11 @@ class BookingAdminTest extends TestCase
         Event::fake([BookingCreated::class]);
         $crew = Crew::factory()->working()->create();
 
-        $response = $this->actingAs($this->editor())->post('/admin/bookings', $this->payload());
+        $response = $this->actingAs($this->editor())->post('/admin/bookings', $this->payload(['crew_note' => 'Use the side gate']));
 
         $booking = Booking::query()->sole();
+        // The note for the cleaner shows on their "My jobs".
+        $this->assertTrue($booking->notes()->where('body', 'Use the side gate')->sole()->for_crew);
         $response->assertRedirect("/admin/bookings/{$booking->id}");
         $this->assertSame(BookingStatus::Confirmed, $booking->status);
         $this->assertSame(BookingSource::Admin, $booking->source);

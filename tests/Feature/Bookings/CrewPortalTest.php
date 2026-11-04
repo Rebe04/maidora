@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\Crew;
+use App\Models\QuoteRequest;
 use App\Models\Service;
 use App\Models\User;
 use App\Notifications\CleanerInvitation;
@@ -41,7 +42,7 @@ class CrewPortalTest extends TestCase
 
     public function test_a_cleaner_sees_only_their_teams_jobs_what_to_collect_and_access_codes_only_on_the_day(): void
     {
-        $service = Service::factory()->create(['highlights' => ['Kitchen benches', 'Bathrooms']]);
+        $service = Service::factory()->create(['highlights' => ['Weekly visits'], 'checklist' => ['Kitchen benches', 'Bathrooms']]);
         $today = $this->job('2026-11-02 09:00', ['service_id' => $service->id]);
         $today->address->update(['access_instructions' => 'Key safe 4821']);
         $today->customer->update(['phone' => '0412 345 678']);
@@ -65,6 +66,34 @@ class CrewPortalTest extends TestCase
             ->where('jobs.0.toCollect', 19900)
             ->where('jobs.1.toCollect', 21050));
         $this->assertStringNotContainsString('Gate 1111', $response->getContent());
+    }
+
+    public function test_the_office_and_the_cleaner_share_notes_on_a_job_but_internal_notes_stay_in_the_office(): void
+    {
+        $job = $this->job('2026-11-04 09:00');
+        $owner = $this->owner();
+
+        $this->actingAs($owner)->post("/admin/bookings/{$job->id}/notes", ['body' => 'Bring the ladder', 'for_crew' => true])->assertSessionHasNoErrors();
+        $this->actingAs($owner)->post("/admin/bookings/{$job->id}/notes", ['body' => 'Paid late last time', 'for_crew' => false]);
+        // Only a booking's notes can go to a cleaner.
+        $quote = QuoteRequest::factory()->create();
+        $this->actingAs($owner)->post("/admin/quotes/{$quote->id}/notes", ['body' => 'Call back', 'for_crew' => true]);
+        $this->assertFalse($quote->notes()->sole()->for_crew);
+
+        $this->actingAs($this->cleaner)->post("/crew/jobs/{$job->id}/note", ['body' => 'Will do'])->assertSessionHasNoErrors();
+
+        $response = $this->actingAs($this->cleaner)->get('/crew')->assertInertia(fn (Assert $page) => $page
+            ->count('jobs.0.messages', 2)
+            ->where('jobs.0.messages.0.body', 'Bring the ladder')
+            ->where('jobs.0.messages.0.from', $owner->name)
+            ->where('jobs.0.messages.1.body', 'Will do')
+            ->where('jobs.0.messages.1.from', 'You'));
+        $this->assertStringNotContainsString('Paid late last time', $response->getContent());
+
+        // The office sees all three, marked.
+        $this->actingAs($owner)->get("/admin/bookings/{$job->id}")->assertInertia(fn (Assert $page) => $page
+            ->count('notes', 3)
+            ->where('notes', fn ($notes) => collect($notes)->firstWhere('body', 'Paid late last time')['forCrew'] === false));
     }
 
     public function test_cleaners_stay_out_of_the_admin_and_staff_out_of_the_jobs_app(): void

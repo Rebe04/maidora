@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -118,11 +119,13 @@ export function NotesPanel({
     id: number;
 }) {
     const { auth } = usePage<SharedData>().props;
-    const { data, setData, post, processing, errors, reset } = useForm({ body: '' });
+    // A booking's notes go to its cleaner unless unticked (the office's notes for them, and their replies, show on "My jobs").
+    const shareable = inbox === 'bookings';
+    const { data, setData, post, processing, errors, reset } = useForm({ body: '', for_crew: shareable });
 
     const add: FormEventHandler = (event) => {
         event.preventDefault();
-        post(route('admin.notes.store', { inbox, id }), { preserveScroll: true, onSuccess: () => reset() });
+        post(route('admin.notes.store', { inbox, id }), { preserveScroll: true, onSuccess: () => reset('body') });
     };
 
     const remove = (note: Note) => {
@@ -140,7 +143,7 @@ export function NotesPanel({
                     id="note-body"
                     value={data.body}
                     onChange={(event) => setData('body', event.target.value)}
-                    placeholder="Add a note… only the team sees notes"
+                    placeholder={shareable && data.for_crew ? 'Add a note… the cleaner sees it too' : 'Add a note… only the office sees it'}
                     maxLength={5000}
                     aria-invalid={errors.body ? true : undefined}
                     aria-describedby={errors.body ? 'note-error' : undefined}
@@ -151,7 +154,13 @@ export function NotesPanel({
                         {errors.body}
                     </p>
                 )}
-                <div className="mt-2 flex justify-end">
+                <div className="mt-2 flex items-center justify-end gap-3">
+                    {shareable && (
+                        <label className="text-ink mr-auto flex items-center gap-2 text-sm">
+                            <Checkbox checked={data.for_crew} onCheckedChange={(value) => setData('for_crew', value === true)} />
+                            The cleaner sees this
+                        </label>
+                    )}
                     <Button type="submit" disabled={processing || data.body.trim() === ''} className="h-10 rounded-full px-5">
                         Add note
                     </Button>
@@ -180,6 +189,7 @@ export function NotesPanel({
                                 <time dateTime={note.createdAt} title={formatDateTime(note.createdAt)} suppressHydrationWarning>
                                     {timeAgo(note.createdAt)}
                                 </time>
+                                {note.forCrew && ' · the cleaner sees this'}
                             </p>
                         </li>
                     ))}
