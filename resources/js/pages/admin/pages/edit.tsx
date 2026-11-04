@@ -17,7 +17,7 @@ import { type SiteImageData } from '@/types/media';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, History, LoaderCircle, Monitor, PanelRightClose, PanelRightOpen, Search, Smartphone, Undo2 } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
-import { type FormEventHandler, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEventHandler, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface Revision {
     id: number;
@@ -118,6 +118,53 @@ function useIsWide() {
     }, []);
 
     return wide;
+}
+
+/** A laptop's width: the narrowest at which the site shows its full desktop layout and effects. */
+const DESKTOP_WIDTH = 1280;
+
+/**
+ * The preview at a phone's width, or laid out at a laptop's and scaled down to fit beside
+ * the form (a narrower iframe would show the tablet layout instead).
+ */
+function PreviewFrame({
+    frameRef,
+    src,
+    title,
+    device,
+}: {
+    frameRef: RefObject<HTMLIFrameElement | null>;
+    src: string;
+    title: string;
+    device: 'desktop' | 'mobile';
+}) {
+    const box = useRef<HTMLDivElement>(null);
+    const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+
+    useEffect(() => {
+        const observer = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
+        observer.observe(box.current!);
+
+        return () => observer.disconnect();
+    }, []);
+
+    const scale = size ? Math.min(1, size.width / DESKTOP_WIDTH) : 1;
+    const scaled = device === 'desktop' && size !== null;
+
+    return (
+        <div ref={box} className="border-line bg-linen relative flex h-[calc(100vh-9rem)] justify-center overflow-hidden rounded-[1.25rem] border">
+            <iframe
+                ref={frameRef}
+                src={src}
+                title={title}
+                style={scaled ? { width: DESKTOP_WIDTH, height: size.height / scale, transform: `scale(${scale})` } : undefined}
+                className={cn(
+                    'bg-white',
+                    scaled ? 'absolute top-0 left-0 origin-top-left' : device === 'mobile' ? 'h-full w-[390px]' : 'h-full w-full',
+                )}
+            />
+        </div>
+    );
 }
 
 /**
@@ -505,14 +552,7 @@ function PageEditorBody({ pageKey, title, path, pending, page, seo, seoDefaults,
                                     ))}
                                 </div>
                             </div>
-                            <div className="border-line bg-linen flex h-[calc(100vh-9rem)] justify-center overflow-hidden rounded-[1.25rem] border">
-                                <iframe
-                                    ref={iframe}
-                                    src={previewUrl}
-                                    title={`${label} preview`}
-                                    className={cn('h-full bg-white transition-[width] duration-300', device === 'mobile' ? 'w-[390px]' : 'w-full')}
-                                />
-                            </div>
+                            <PreviewFrame frameRef={iframe} src={previewUrl} title={`${label} preview`} device={device} />
                         </div>
                     )}
                 </div>

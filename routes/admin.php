@@ -156,6 +156,7 @@ Route::middleware(['auth', 'verified', 'can:access-admin'])->prefix('admin')->gr
         Route::delete('crews/{crew}', [CrewController::class, 'destroy'])->name('admin.crews.destroy');
         Route::post('crews/{crew}/cleaners', [CrewCleanerController::class, 'store'])->name('admin.crews.cleaners.store');
         Route::post('crews/{crew}/cleaners/{user}/invite', [CrewCleanerController::class, 'invite'])->middleware('throttle:6,1')->name('admin.crews.cleaners.invite');
+        Route::get('crews/{crew}/cleaners/{user}/link', [CrewCleanerController::class, 'link'])->middleware('throttle:20,1')->name('admin.crews.cleaners.link');
         Route::delete('crews/{crew}/cleaners/{user}', [CrewCleanerController::class, 'destroy'])->name('admin.crews.cleaners.destroy');
         Route::post('time-off', [TimeOffController::class, 'store'])->name('admin.time-off.store');
         Route::delete('time-off/{timeOff}', [TimeOffController::class, 'destroy'])->name('admin.time-off.destroy');

@@ -22,7 +22,8 @@ class UpdateBookingSettingsRequest extends FormRequest
     /** Recipients arrive as one comma (or line) separated string, like the form settings. */
     protected function prepareForValidation(): void
     {
-        $raw = $this->input('recipients', '');
+        // An empty box arrives as null (ConvertEmptyStringsToNull): no addresses.
+        $raw = $this->input('recipients') ?? '';
         if (is_string($raw)) {
             $this->merge(['recipients' => array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', $raw) ?: [])))]);
         }

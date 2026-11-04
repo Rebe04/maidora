@@ -46,6 +46,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            // A cleaner's first password or sign-in (see MarkCleanerActive).
+            'activated_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
         ];

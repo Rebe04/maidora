@@ -174,7 +174,7 @@ function ServiceEdit({ service, allFaqs, icons, reservedSlugs }: ServiceEditProp
     const [afterImage, setAfterImage] = useState<SiteImageData | null>(service?.after_image ?? null);
     const [slugTouched, setSlugTouched] = useState(!creating);
 
-    const { data, setData, post, put, processing, errors, isDirty } = useForm<ServiceForm>({
+    const { data, setData, setDefaults, post, put, processing, errors, isDirty } = useForm<ServiceForm>({
         slug: service?.slug ?? '',
         title: service?.title ?? '',
         short_title: service?.short_title ?? '',
@@ -218,7 +218,8 @@ function ServiceEdit({ service, allFaqs, icons, reservedSlugs }: ServiceEditProp
     const save = () => {
         if (processing || (!creating && !isDirty)) return;
         if (creating) post(route('admin.services.store'), { preserveScroll: true });
-        else put(route('admin.services.update', service.id), { preserveScroll: true });
+        // Saved: what's in the form is the new baseline, so it's no longer "unsaved".
+        else put(route('admin.services.update', service.id), { preserveScroll: true, onSuccess: () => setDefaults() });
     };
     useSaveShortcut(save);
 

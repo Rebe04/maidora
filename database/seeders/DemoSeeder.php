@@ -9,8 +9,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 /**
- * Test accounts for trying the site before launch: one per role, and a demo team
- * (Monday to Friday, 8:00–17:00) for the cleaner, so online bookings have someone
+ * Test accounts for trying the site before launch: one per role, with the cleaner
+ * working alone (Monday to Friday, 8:00–17:00), so online bookings have someone
  * to go to. Each password is random and printed only when the account is created;
  * re-running it leaves existing accounts alone. Delete them all before launch.
  *
@@ -18,8 +18,6 @@ use Illuminate\Support\Str;
  */
 class DemoSeeder extends Seeder
 {
-    public const TEAM = 'Demo team';
-
     public const CLEANER = 'cleaner.demo@example.com';
 
     /** @var array<string, array{string, UserRole}> */
@@ -41,13 +39,13 @@ class DemoSeeder extends Seeder
             $created[] = [$role->value, $email, $password];
         }
 
-        $team = Crew::query()->firstOrCreate(['name' => self::TEAM], ['color' => 'teal', 'members' => 'Demo Cleaner']);
-        if ($team->wasRecentlyCreated) {
+        $cleaner = Crew::query()->firstOrCreate(['name' => self::ACCOUNTS[self::CLEANER][0]], ['color' => 'teal', 'solo' => true]);
+        if ($cleaner->wasRecentlyCreated) {
             foreach (range(1, 5) as $weekday) {
-                $team->hours()->create(['weekday' => $weekday, 'starts_at' => '08:00:00', 'ends_at' => '17:00:00']);
+                $cleaner->hours()->create(['weekday' => $weekday, 'starts_at' => '08:00:00', 'ends_at' => '17:00:00']);
             }
         }
-        $team->cleaners()->syncWithoutDetaching(User::query()->where('email', self::CLEANER)->pluck('id'));
+        $cleaner->cleaners()->syncWithoutDetaching(User::query()->where('email', self::CLEANER)->pluck('id'));
 
         if ($created !== []) {
             $this->command?->table(['Role', 'Email', 'Password'], $created);

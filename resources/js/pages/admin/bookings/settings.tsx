@@ -196,13 +196,16 @@ export default function BookingSettings({ settings, fallbackRecipient, maxRecipi
                 <div className="border-line bg-paper mt-8 rounded-[1.5rem] border px-6 sm:px-8">
                     <FormSection
                         title="On the website"
-                        description="Off, the website keeps offering quotes only. Times are only offered when a team is free."
+                        description="Off, the website keeps offering quotes only. Times are only offered when someone is free."
                     >
                         <ul className="text-ink space-y-2 text-sm sm:col-span-2">
                             <SetupStep done={setup.crews > 0}>
-                                {setup.crews > 0 ? plural(setup.crews, 'team', 'teams') + ' with working hours' : 'No team with working hours yet'} ·{' '}
+                                {setup.crews > 0
+                                    ? plural(setup.crews, 'cleaner or team', 'cleaners or teams') + ' with working hours'
+                                    : 'No cleaner or team with working hours yet'}{' '}
+                                ·{' '}
                                 <Link href={route('admin.crews.index')} className="text-teal-deep font-semibold hover:underline">
-                                    Teams &amp; hours
+                                    Cleaners &amp; hours
                                 </Link>
                             </SetupStep>
                             <SetupStep done={setup.bookableServices > 0}>

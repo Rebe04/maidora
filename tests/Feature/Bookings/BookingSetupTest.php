@@ -100,6 +100,16 @@ class BookingSetupTest extends TestCase
         $this->assertSame('https://g.page/r/maidora', $settings['review_url']);
     }
 
+    public function test_an_empty_recipients_box_saves_as_no_addresses(): void
+    {
+        Settings::set(['bookings.recipients' => ['old@example.com']]);
+
+        // The browser sends "" and the empty-string middleware turns it into null.
+        $this->actingAs($this->owner())->put('/admin/bookings/settings', $this->settingsPayload(['recipients' => '']))->assertSessionHasNoErrors();
+
+        $this->assertSame([], Settings::bookings()['recipients']);
+    }
+
     public function test_windows_must_be_on_the_quarter_hour_in_order_and_apart(): void
     {
         $owner = $this->owner();

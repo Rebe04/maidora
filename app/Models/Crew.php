@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** A team that does cleans together, with its own weekly hours. A cleaner who works alone is a crew of one. */
+/** A team that does cleans together, with its own weekly hours. A cleaner who works alone is a solo crew: the admin shows them as the person. */
 class Crew extends Model
 {
     /** @use HasFactory<CrewFactory> */
@@ -18,12 +18,13 @@ class Crew extends Model
     /** Calendar colours the admin offers (keys of the brand palette in the admin's CSS). */
     public const COLORS = ['teal', 'amber', 'rose', 'sky', 'violet', 'lime', 'orange', 'slate'];
 
-    protected $fillable = ['name', 'color', 'members', 'is_active', 'sort_order'];
+    protected $fillable = ['name', 'color', 'members', 'is_active', 'solo', 'sort_order'];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'solo' => 'boolean',
             'sort_order' => 'integer',
         ];
     }

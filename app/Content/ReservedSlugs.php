@@ -9,6 +9,6 @@ final class ReservedSlugs
         'admin', 'login', 'logout', 'register', 'dashboard', 'settings', 'forgot-password', 'reset-password',
         'verify-email', 'email', 'confirm-password', 'quote', 'up', 'storage', 'build',
         'services', 'prices', 'about', 'careers', 'contact', 'blog', 'privacy-policy', 'sitemap', 'robots',
-        'book', 'bookings', 'crew',
+        'book', 'bookings', 'crew', 'welcome',
     ];
 }

@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** A team and its weekly hours: one entry per working day, "HH:MM" times on the quarter hour. */
+/**
+ * A team, or a cleaner who works alone, and their weekly hours: one entry per working day,
+ * "HH:MM" times on the quarter hour. A cleaner's email (optional) is for their jobs app.
+ */
 class CrewRequest extends FormRequest
 {
     public function authorize(): bool
@@ -24,7 +27,7 @@ class CrewRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:60'],
             'color' => ['required', Rule::in(Crew::COLORS)],
-            'members' => ['nullable', 'string', 'max:200'],
+            ...($this->solo() ? ['email' => ['nullable', 'email', 'max:150']] : ['members' => ['nullable', 'string', 'max:200']]),
             'is_active' => ['required', 'boolean'],
             'hours' => ['present', 'array', 'max:7'],
             'hours.*' => ['array:weekday,start,end'],
@@ -61,10 +64,24 @@ class CrewRequest extends FormRequest
         ];
     }
 
-    /** @return array{name: string, color: string, members: ?string, is_active: bool} */
+    /** A cleaner who works alone (new, or the one being edited) rather than a team. */
+    public function solo(): bool
+    {
+        $crew = $this->route('crew');
+
+        return $crew instanceof Crew ? $crew->solo : $this->boolean('solo');
+    }
+
+    /** @return array{name: string, color: string, members?: ?string, is_active: bool} */
     public function crewData(): array
     {
         return $this->safe()->only(['name', 'color', 'members', 'is_active']);
+    }
+
+    /** The cleaner's email, for a solo cleaner given one. */
+    public function email(): ?string
+    {
+        return $this->validated('email');
     }
 
     /** @return list<array{weekday: int, starts_at: string, ends_at: string}> */

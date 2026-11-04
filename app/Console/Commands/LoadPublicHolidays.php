@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Closes the business on South Australia's public holidays
  * (`database/data/sa-public-holidays.php`): each one becomes whole-day time
- * off for every team, as if the owner had added it in Teams & hours. Days
+ * off for every team, as if the owner had added it in Cleaners & hours. Days
  * already closed, and days gone by, are skipped, so it can run again after
  * next year's holidays are added. Bookings already on a new holiday are
  * flagged for the owner, never moved.

@@ -13,7 +13,7 @@ class DemoSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_creates_one_verified_account_per_role_and_a_team_for_the_cleaner(): void
+    public function test_it_creates_one_verified_account_per_role_with_the_cleaner_working_alone(): void
     {
         $this->seed(DemoSeeder::class);
 
@@ -23,9 +23,11 @@ class DemoSeederTest extends TestCase
         );
         $this->assertSame(0, User::query()->whereNull('email_verified_at')->count());
 
-        $team = Crew::query()->firstWhere('name', DemoSeeder::TEAM);
-        $this->assertSame([1, 2, 3, 4, 5], $team->hours->pluck('weekday')->all());
-        $this->assertSame([DemoSeeder::CLEANER], $team->cleaners->pluck('email')->all());
+        $crew = Crew::query()->sole();
+        $this->assertSame('Demo Cleaner', $crew->name);
+        $this->assertTrue($crew->solo);
+        $this->assertSame([1, 2, 3, 4, 5], $crew->hours->pluck('weekday')->all());
+        $this->assertSame([DemoSeeder::CLEANER], $crew->cleaners->pluck('email')->all());
 
         $this->actingAs(User::firstWhere('email', 'owner.demo@example.com'))->get('/admin')->assertOk();
         $this->actingAs(User::firstWhere('email', 'editor.demo@example.com'))->get('/admin')->assertOk();

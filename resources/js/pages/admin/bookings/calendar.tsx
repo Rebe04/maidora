@@ -261,7 +261,7 @@ function DayView({
     if (columns.length === 0) {
         return (
             <p className="border-line bg-paper text-ink-soft rounded-2xl border p-8 text-center text-sm">
-                No teams yet. Add one in Teams &amp; hours.
+                No cleaners yet. Add one in Cleaners &amp; hours.
             </p>
         );
     }

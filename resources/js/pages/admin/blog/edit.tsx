@@ -143,6 +143,7 @@ function PostEdit({ post, categories, reservedSlugs, bodyMax }: PostEditProps) {
     const {
         data,
         setData,
+        setDefaults,
         post: submitPost,
         put,
         processing,
@@ -167,7 +168,8 @@ function PostEdit({ post, categories, reservedSlugs, bodyMax }: PostEditProps) {
     const save = () => {
         if (processing || (!creating && !isDirty)) return;
         if (creating) submitPost(route('admin.blog.store'), { preserveScroll: true });
-        else put(route('admin.blog.update', post.id), { preserveScroll: true });
+        // Saved: what's in the form is the new baseline, so it's no longer "unsaved".
+        else put(route('admin.blog.update', post.id), { preserveScroll: true, onSuccess: () => setDefaults() });
     };
     useSaveShortcut(save);
 

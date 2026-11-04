@@ -73,7 +73,7 @@ function SettingsCard({ settings, anyPriced }: { settings: PriceSettings; anyPri
                 <Switch checked={data.public} onCheckedChange={(checked) => setData('public', checked)} disabled={!canEdit} className="mt-0.5" />
                 <span>
                     <span className="text-ink block text-sm font-medium">Show prices</span>
-                    <span className="text-ink-soft block text-sm">
+                    <span className="text-ink-soft block max-w-2xl text-sm">
                         Prices on service cards, the Prices page estimator and online booking. Cards show each service’s lowest price for its minimum
                         hours, weekly discount included. Off, the website invites visitors to request a quote instead.
                     </span>
@@ -83,7 +83,7 @@ function SettingsCard({ settings, anyPriced }: { settings: PriceSettings; anyPri
                 <p className="bg-sand text-ink mt-4 rounded-xl px-4 py-2.5 text-sm">No service has an hourly rate yet, so no amounts will show.</p>
             )}
 
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <div className="mt-6 grid max-w-xl gap-5 sm:grid-cols-2">
                 <Field id="weekly_discount" label="Weekly discount" error={errors.weekly_discount} hint="Percent off recurring weekly visits.">
                     <div className="relative">
                         <Input
@@ -265,12 +265,8 @@ export default function PricesIndex({ settings, extras, services }: { settings: 
                     description="Hourly rates, discounts and extras. Online bookings are priced from them when they’re made."
                 />
 
-                <div className="mt-8 grid gap-6 lg:grid-cols-5">
-                    <div className="lg:col-span-2">
-                        <SettingsCard settings={settings} anyPriced={services.some((service) => service.hourly_rate !== null)} />
-                    </div>
-
-                    <section className="border-line bg-paper rounded-[1.5rem] border p-6 sm:p-7 lg:col-span-3">
+                <div className="mt-8 grid gap-6">
+                    <section className="border-line bg-paper rounded-[1.5rem] border p-6 sm:p-7">
                         <h2 className="font-display text-ink text-2xl">Hourly rates</h2>
                         <p className="text-ink-soft mt-1 text-sm">Per cleaner-hour, set on each service under Pricing.</p>
                         <div className="mt-5 overflow-x-auto">
@@ -299,13 +295,11 @@ export default function PricesIndex({ settings, extras, services }: { settings: 
                                             <td className="px-3 py-3">{money(service.price_from)}</td>
                                             <td className="px-3 py-3">{service.booking_fee > 0 ? money(service.booking_fee) : '—'}</td>
                                             <td className="py-3 pl-3 text-right">
-                                                <Link
-                                                    href={`/admin/services/${service.id}/edit`}
-                                                    className="text-teal-deep font-semibold hover:underline"
-                                                    aria-label={`Edit prices for ${service.title}`}
-                                                >
-                                                    Edit
-                                                </Link>
+                                                <Button asChild variant="ghost" size="sm">
+                                                    <Link href={`/admin/services/${service.id}/edit`} aria-label={`Edit prices for ${service.title}`}>
+                                                        <Pencil />
+                                                    </Link>
+                                                </Button>
                                             </td>
                                         </tr>
                                     ))}
@@ -313,6 +307,8 @@ export default function PricesIndex({ settings, extras, services }: { settings: 
                             </table>
                         </div>
                     </section>
+
+                    <SettingsCard settings={settings} anyPriced={services.some((service) => service.hourly_rate !== null)} />
                 </div>
 
                 <section className="mt-6">

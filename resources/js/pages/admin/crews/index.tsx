@@ -11,13 +11,22 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/react';
-import { CalendarOff, LoaderCircle, Mail, Pencil, Plus, Trash2, UserPlus, X } from 'lucide-react';
+import { CalendarOff, Link2, LoaderCircle, Mail, Pencil, Plus, Trash2, UserPlus, UsersRound, X } from 'lucide-react';
 import { type FormEventHandler, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface CrewHours {
     weekday: number;
     start: string;
     end: string;
+}
+
+interface Cleaner {
+    id: number;
+    name: string;
+    email: string;
+    /** Has chosen a password or signed in; until then, "Invited". */
+    active: boolean;
 }
 
 interface CrewRow {
@@ -26,11 +35,13 @@ interface CrewRow {
     color: string;
     members: string | null;
     is_active: boolean;
+    /** A cleaner who works alone: shown as the person, with at most one account (theirs). */
+    solo: boolean;
     hours: CrewHours[];
     /** Pending and confirmed bookings from now on. */
     upcoming: number;
-    /** Cleaners who see this team's jobs on "My jobs". */
-    cleaners: { id: number; name: string; email: string }[];
+    /** Cleaners who see these jobs on "My jobs". */
+    cleaners: Cleaner[];
 }
 
 interface TimeOffRow {
@@ -54,11 +65,12 @@ type CrewForm = {
     name: string;
     color: string;
     members: string;
+    email: string;
     is_active: boolean;
     days: Record<number, DayState>;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Teams & hours', href: '/admin/crews' }];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Cleaners & hours', href: '/admin/crews' }];
 
 const SELECT = 'border-input bg-paper text-ink h-10 w-full rounded-md border px-3 text-sm';
 
@@ -85,13 +97,16 @@ function hoursSummary(hours: CrewHours[]): string {
         .join(' · ');
 }
 
+/** A cleaner who works alone (`solo`) or a team: the same form, but a cleaner has an email (for the jobs app) instead of members. */
 function CrewDialog({
     crew,
+    solo,
     colors,
     open,
     onOpenChange,
 }: {
     crew: CrewRow | null;
+    solo: boolean;
     colors: string[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -100,11 +115,12 @@ function CrewDialog({
         name: row?.name ?? '',
         color: row?.color ?? colors[0],
         members: row?.members ?? '',
+        email: '',
         is_active: row?.is_active ?? true,
         days: Object.fromEntries(
             WEEKDAYS.map(({ day }) => {
                 const hours = row?.hours.find((entry) => entry.weekday === day);
-                // A new team starts with Monday to Friday, 8 to 4.
+                // Someone new starts with Monday to Friday, 8 to 4.
                 return [day, hours ? { on: true, start: hours.start, end: hours.end } : { on: !row && day <= 5, start: '08:00', end: '16:00' }];
             }),
         ),
@@ -116,9 +132,12 @@ function CrewDialog({
         if (!open) return;
         clearErrors();
         setData(blank(crew));
-        // Only when the dialog opens for a (possibly different) team.
+        // Only when the dialog opens for a (possibly different) cleaner or team.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open, crew?.id]);
+    }, [open, crew?.id, solo]);
+
+    // A cleaner's email is set once, with their account (removing access and adding it again changes it).
+    const askEmail = solo && !crew?.cleaners.length;
 
     const workingDays = WEEKDAYS.filter(({ day }) => data.days[day].on);
 
@@ -139,7 +158,7 @@ function CrewDialog({
         transform((form) => ({
             name: form.name,
             color: form.color,
-            members: form.members,
+            ...(solo ? { solo: true, email: form.email } : { members: form.members }),
             is_active: form.is_active,
             hours: WEEKDAYS.filter(({ day }) => form.days[day].on).map(({ day }) => ({
                 weekday: day,
@@ -161,8 +180,10 @@ function CrewDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-xl">
                 <DialogHeader>
-                    <DialogTitle className="font-display text-2xl">{crew ? `Edit ${crew.name}` : 'Add team'}</DialogTitle>
-                    <DialogDescription>A team that cleans together. Someone who works alone is a team of one.</DialogDescription>
+                    <DialogTitle className="font-display text-2xl">{crew ? `Edit ${crew.name}` : solo ? 'Add cleaner' : 'Add team'}</DialogTitle>
+                    <DialogDescription>
+                        {solo ? 'Someone who cleans on their own, with their own hours.' : 'People who clean together, with shared hours.'}
+                    </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-5">
                     <div className="grid gap-5 sm:grid-cols-2">
@@ -171,18 +192,36 @@ function CrewDialog({
                                 id="crew-name"
                                 value={data.name}
                                 onChange={(event) => setData('name', event.target.value)}
-                                placeholder="Team Ana"
+                                placeholder={solo ? 'Ana Smith' : 'Team Ana'}
                                 required
                             />
                         </Field>
-                        <Field id="crew-members" label="Who’s in it" error={errors.members} hint="Optional, for your reference.">
-                            <Input
-                                id="crew-members"
-                                value={data.members}
-                                onChange={(event) => setData('members', event.target.value)}
-                                placeholder="Ana, Ben"
-                            />
-                        </Field>
+                        {askEmail && (
+                            <Field
+                                id="crew-email"
+                                label="Email"
+                                error={errors.email}
+                                hint="Optional: only if they’ll use the jobs app. We’ll invite them."
+                            >
+                                <Input
+                                    id="crew-email"
+                                    type="email"
+                                    value={data.email}
+                                    onChange={(event) => setData('email', event.target.value)}
+                                    placeholder="ana@example.com"
+                                />
+                            </Field>
+                        )}
+                        {!solo && (
+                            <Field id="crew-members" label="Who’s in it" error={errors.members} hint="Optional, for your reference.">
+                                <Input
+                                    id="crew-members"
+                                    value={data.members}
+                                    onChange={(event) => setData('members', event.target.value)}
+                                    placeholder="Ana, Ben"
+                                />
+                            </Field>
+                        )}
                     </div>
 
                     <fieldset>
@@ -260,35 +299,143 @@ function CrewDialog({
                         {fieldErrors.hours && <p className="mt-1 text-xs text-red-700">{fieldErrors.hours}</p>}
                     </fieldset>
 
-                    <label className="flex items-start gap-3">
-                        <Switch checked={data.is_active} onCheckedChange={(checked) => setData('is_active', checked)} className="mt-0.5" />
-                        <span>
-                            <span className="text-ink block text-sm font-medium">Taking bookings</span>
-                            <span className="text-ink-soft block text-xs">Pause a team to stop new bookings without losing its hours or jobs.</span>
-                        </span>
-                    </label>
+                    {(crew || !solo) && (
+                        <label className="flex items-start gap-3">
+                            <Switch checked={data.is_active} onCheckedChange={(checked) => setData('is_active', checked)} className="mt-0.5" />
+                            <span>
+                                <span className="text-ink block text-sm font-medium">Taking bookings</span>
+                                <span className="text-ink-soft block text-xs">
+                                    {solo
+                                        ? 'Pause to stop new bookings without losing their hours or jobs.'
+                                        : 'Pause a team to stop new bookings without losing its hours or jobs.'}
+                                </span>
+                            </span>
+                        </label>
+                    )}
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                         {crew && crew.upcoming === 0 && (
                             <Button type="button" variant="ghost" onClick={destroy} className="rounded-full text-red-700 hover:text-red-800">
                                 <Trash2 />
-                                Delete team
+                                {solo ? 'Delete cleaner' : 'Delete team'}
                             </Button>
                         )}
                         {crew && crew.upcoming > 0 && (
                             <p className="text-ink-soft max-w-[16rem] text-xs">
-                                To delete this team, first move its upcoming bookings. Pausing keeps them.
+                                {solo ? 'To delete them, first move their' : 'To delete this team, first move its'} upcoming bookings. Pausing keeps
+                                them.
                             </p>
                         )}
                         {!crew && <span />}
                         <Button type="submit" disabled={processing} className="rounded-full px-6">
                             {processing && <LoaderCircle className="animate-spin" />}
-                            {crew ? 'Save team' : 'Add team'}
+                            {crew ? 'Save' : solo ? 'Add cleaner' : 'Add team'}
                         </Button>
                     </div>
                 </form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+/**
+ * Copies a fresh invitation link (asked for on click, so the page loads none) for the owner to send by WhatsApp or text.
+ * The clipboard is handed the pending link: Safari only allows writing during the click itself.
+ */
+async function copyInviteLink(crew: CrewRow, cleaner: Cleaner) {
+    const link = fetch(route('admin.crews.cleaners.link', [crew.id, cleaner.id]), {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin',
+    })
+        .then((response) => (response.ok ? (response.json() as Promise<{ url: string }>) : Promise.reject(new Error(response.statusText))))
+        .then((data) => data.url);
+
+    try {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then((url) => new Blob([url], { type: 'text/plain' })) })]);
+        toast.success(`Invite link copied. Send it to ${cleaner.name}: it works for 7 days.`);
+    } catch {
+        // No clipboard (or no link): show the link to copy by hand.
+        const url = await link.catch(() => null);
+        if (url) window.prompt(`Copy this link and send it to ${cleaner.name}:`, url);
+        else toast.error('Couldn’t get a link. Please try again.');
+    }
+}
+
+/** Whether a cleaner has started using the jobs app, and what the owner can do about their access. */
+function Access({ crew, cleaner }: { crew: CrewRow; cleaner: Cleaner }) {
+    const remove = () => {
+        const question = crew.solo
+            ? `Remove ${cleaner.name}’s access to the jobs app?`
+            : `Take ${cleaner.name} off ${crew.name}? Without a team, their jobs app account is closed.`;
+        if (!window.confirm(question)) return;
+        router.delete(route('admin.crews.cleaners.destroy', [crew.id, cleaner.id]), { preserveScroll: true });
+    };
+
+    return (
+        <>
+            <span
+                className={cn(
+                    'shrink-0 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold',
+                    cleaner.active ? 'bg-mint text-teal-deep' : 'bg-sand text-ink',
+                )}
+                title={cleaner.active ? 'Has signed in' : 'Hasn’t chosen a password yet'}
+            >
+                {cleaner.active ? 'Active' : 'Invited'}
+            </span>
+            {!cleaner.active && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => copyInviteLink(crew, cleaner)}
+                    aria-label={`Copy an invite link for ${cleaner.name}`}
+                    title="Copy invite link (to send by WhatsApp or text)"
+                >
+                    <Link2 />
+                </Button>
+            )}
+            <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => router.post(route('admin.crews.cleaners.invite', [crew.id, cleaner.id]), {}, { preserveScroll: true })}
+                aria-label={`Email ${cleaner.name} a new sign-in link`}
+                title="Email a new sign-in link"
+            >
+                <Mail />
+            </Button>
+            <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={remove}
+                aria-label={crew.solo ? `Remove ${cleaner.name}’s jobs app access` : `Take ${cleaner.name} off ${crew.name}`}
+            >
+                <X />
+            </Button>
+        </>
+    );
+}
+
+/** A cleaner who works alone: their jobs app access, or a way to give it. */
+function SoloAccess({ crew, onEdit }: { crew: CrewRow; onEdit: () => void }) {
+    const cleaner = crew.cleaners[0];
+
+    return (
+        <div className="border-line mt-4 border-t pt-3">
+            <p className="text-ink-soft text-xs font-semibold tracking-wide uppercase">Jobs app</p>
+            {cleaner ? (
+                <div className="mt-2 flex items-center gap-2 text-sm">
+                    <span className="text-ink-soft min-w-0 flex-1 truncate">{cleaner.email}</span>
+                    <Access crew={crew} cleaner={cleaner} />
+                </div>
+            ) : (
+                <Button type="button" variant="ghost" size="sm" onClick={onEdit} className="text-teal-deep mt-2 -ml-2">
+                    <UserPlus />
+                    Add their email to invite them
+                </Button>
+            )}
+        </div>
     );
 }
 
@@ -308,11 +455,6 @@ function Cleaners({ crew }: { crew: CrewRow }) {
         });
     };
 
-    const remove = (cleaner: CrewRow['cleaners'][number]) => {
-        if (!window.confirm(`Take ${cleaner.name} off ${crew.name}? Without a team, their jobs app account is closed.`)) return;
-        router.delete(route('admin.crews.cleaners.destroy', [crew.id, cleaner.id]), { preserveScroll: true });
-    };
-
     return (
         <div className="border-line mt-4 border-t pt-3">
             <p className="text-ink-soft text-xs font-semibold tracking-wide uppercase">Jobs app</p>
@@ -324,25 +466,7 @@ function Cleaners({ crew }: { crew: CrewRow }) {
                                 <span className="text-ink block truncate font-medium">{cleaner.name}</span>
                                 <span className="text-ink-soft block truncate text-xs">{cleaner.email}</span>
                             </span>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => router.post(route('admin.crews.cleaners.invite', [crew.id, cleaner.id]), {}, { preserveScroll: true })}
-                                aria-label={`Email ${cleaner.name} a new sign-in link`}
-                                title="Email a new sign-in link"
-                            >
-                                <Mail />
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => remove(cleaner)}
-                                aria-label={`Take ${cleaner.name} off ${crew.name}`}
-                            >
-                                <X />
-                            </Button>
+                            <Access crew={crew} cleaner={cleaner} />
                         </li>
                     ))}
                 </ul>
@@ -499,12 +623,12 @@ function TimeOffDialog({ crews, open, onOpenChange }: { crews: CrewRow[]; open: 
 }
 
 export default function CrewsIndex({ crews, timeOff, colors }: CrewsProps) {
-    const [editing, setEditing] = useState<CrewRow | null>(null);
+    const [editing, setEditing] = useState<{ crew: CrewRow | null; solo: boolean }>({ crew: null, solo: true });
     const [crewOpen, setCrewOpen] = useState(false);
     const [offOpen, setOffOpen] = useState(false);
 
-    const openCrew = (crew: CrewRow | null) => {
-        setEditing(crew);
+    const openCrew = (crew: CrewRow | null, solo: boolean) => {
+        setEditing({ crew, solo });
         setCrewOpen(true);
     };
 
@@ -515,18 +639,24 @@ export default function CrewsIndex({ crews, timeOff, colors }: CrewsProps) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Teams & hours" />
+            <Head title="Cleaners & hours" />
 
             <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
                 <PageHeader
                     eyebrow="Settings"
-                    title="Teams & hours"
-                    description="Who does the cleans and when they work. Online booking only offers times when a team is free."
+                    title="Cleaners & hours"
+                    description="Who does the cleans and when they work. Online booking only offers times when someone is free."
                     actions={
-                        <Button type="button" className="h-11 rounded-full px-6" onClick={() => openCrew(null)}>
-                            <Plus />
-                            Add team
-                        </Button>
+                        <>
+                            <Button type="button" variant="outline" className="h-11 rounded-full px-5" onClick={() => openCrew(null, false)}>
+                                <UsersRound />
+                                Add team
+                            </Button>
+                            <Button type="button" className="h-11 rounded-full px-6" onClick={() => openCrew(null, true)}>
+                                <Plus />
+                                Add cleaner
+                            </Button>
+                        </>
                     }
                 />
 
@@ -534,9 +664,9 @@ export default function CrewsIndex({ crews, timeOff, colors }: CrewsProps) {
                     {crews.length === 0 ? (
                         <div className="border-line bg-paper flex flex-col items-center rounded-[1.5rem] border px-6 py-14 text-center">
                             <Sparkle className="text-teal size-7" />
-                            <p className="text-ink mt-3 font-medium">No teams yet</p>
+                            <p className="text-ink mt-3 font-medium">No cleaners yet</p>
                             <p className="text-ink-soft mt-1 max-w-sm text-sm">
-                                Add your first team and its working hours. Bookings are matched to a free team.
+                                Add your cleaners and their working hours (or a team, for people who clean together). Bookings go to whoever is free.
                             </p>
                         </div>
                     ) : (
@@ -562,7 +692,7 @@ export default function CrewsIndex({ crews, timeOff, colors }: CrewsProps) {
                                             type="button"
                                             variant="ghost"
                                             size="sm"
-                                            onClick={() => openCrew(crew)}
+                                            onClick={() => openCrew(crew, crew.solo)}
                                             aria-label={`Edit ${crew.name}`}
                                         >
                                             <Pencil />
@@ -574,7 +704,7 @@ export default function CrewsIndex({ crews, timeOff, colors }: CrewsProps) {
                                             ? 'No upcoming bookings'
                                             : `${crew.upcoming} upcoming ${crew.upcoming === 1 ? 'booking' : 'bookings'}`}
                                     </p>
-                                    <Cleaners crew={crew} />
+                                    {crew.solo ? <SoloAccess crew={crew} onEdit={() => openCrew(crew, true)} /> : <Cleaners crew={crew} />}
                                 </li>
                             ))}
                         </ul>
@@ -628,7 +758,7 @@ export default function CrewsIndex({ crews, timeOff, colors }: CrewsProps) {
                 </section>
             </div>
 
-            <CrewDialog crew={editing} colors={colors} open={crewOpen} onOpenChange={setCrewOpen} />
+            <CrewDialog crew={editing.crew} solo={editing.solo} colors={colors} open={crewOpen} onOpenChange={setCrewOpen} />
             <TimeOffDialog crews={crews} open={offOpen} onOpenChange={setOffOpen} />
         </AppLayout>
     );

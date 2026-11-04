@@ -81,7 +81,7 @@ const ADMIN_NAV: AdminNavGroup[] = [
             { title: 'Business details', href: '/admin/business', icon: Building2, ownerOnly: true },
             { title: 'Forms', href: '/admin/forms', icon: SlidersHorizontal, ownerOnly: true },
             { title: 'Online booking', href: '/admin/bookings/settings', icon: CalendarCog, ownerOnly: true },
-            { title: 'Teams & hours', href: '/admin/crews', icon: UsersRound, ownerOnly: true },
+            { title: 'Cleaners & hours', href: '/admin/crews', icon: UsersRound, ownerOnly: true },
             { title: 'Account', href: '/settings/profile', icon: UserRound },
         ],
     },

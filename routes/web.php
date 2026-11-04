@@ -5,6 +5,7 @@ use App\Http\Controllers\BlogFeedController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\CrewPortalController;
+use App\Http\Controllers\CrewWelcomeController;
 use App\Http\Controllers\JobApplicationController;
 use App\Http\Controllers\ManageBookingController;
 use App\Http\Controllers\PageController;
@@ -46,6 +47,9 @@ Route::prefix('bookings/{reference}')->where(['reference' => 'MD-[A-Z0-9]{5}'])-
 
 // Wherever a signed-in person is sent "home": the admin, or a cleaner's jobs.
 Route::get('dashboard', fn (Request $request) => redirect($request->user()?->isCleaner() ? '/crew' : '/admin'));
+
+// A new cleaner's way in (from their invitation): on to choosing a password.
+Route::get('welcome/{user}', CrewWelcomeController::class)->middleware(['guest', 'throttle:6,1'])->name('crew.welcome');
 
 // "My jobs": cleaners' own page (no admin).
 Route::middleware(['auth', 'verified', 'can:access-crew'])->prefix('crew')->name('crew.')->group(function () {

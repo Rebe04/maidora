@@ -89,3 +89,36 @@ Tarifas del cliente (con GST):
 - Revisar los feriados contra SafeWork SA y agregar 2028 en diciembre de 2027 (después, correr el comando).
 - Cargar los extras con su tiempo y, si quiere, las duraciones de cada servicio para que la sugerencia de horas sea más fina. Hoy sugiere el mínimo.
 - En producción, después de migrar, cargar las tarifas desde el admin (la semilla solo corre con la tabla vacía) y encender los precios en Prices.
+
+## 6. Limpiadores solos e invitaciones (2026-11-04)
+
+**Hecho.** Tests: 407 en verde (10 nuevos en `CleanerAccountsTest`). Pint, tsc, ESLint (archivos tocados), Prettier y `build:ssr` en verde. Sin QA en el navegador.
+
+**Por qué:** la mayoría de los limpiadores trabaja solo, y el admin solo dejaba crear equipos con limpiadores adentro. Además, la invitación vencía a los 60 minutos y en producción el mail todavía va al log.
+
+**Modelo**
+- Migración `2026_11_04_000001_add_solo_cleaners_and_activation`: `crews.solo` (falso por defecto; los equipos existentes siguen igual) y `users.activated_at` (nulo).
+- `activated_at` se marca la primera vez que un limpiador elige su contraseña (`PasswordReset`) o inicia sesión (`Login`), en el listener `MarkCleanerActive`. Solo para limpiadores.
+
+**Admin (`/admin/crews`, mismas rutas)**
+- La sección pasa a llamarse **Cleaners & hours** (título, menú, migas y los enlaces de Online booking y del calendario).
+- Botón principal **Add cleaner**: nombre, email opcional, color y horario. Crea el crew `solo` con el nombre de la persona y, si hay email, su cuenta y la invitación, en una sola transacción. La invitación sale después del commit. **Add team** queda como antes.
+- Es el mismo diálogo para los dos casos (con email en vez de "Who's in it"), así que el editor de horas no se duplica. "Taking bookings" se muestra al editar.
+- La tarjeta de un limpiador solo muestra a la persona: nombre, horario, reservas y el bloque "Jobs app" (email, **Invited**/**Active** y acciones). Si no tiene cuenta, hay un botón para agregar su email.
+- Al renombrar a un limpiador solo también se renombra su cuenta. Si se agrega un email después, se crea la cuenta y se lo invita. El email de una cuenta existente no se edita: hay que quitar el acceso y volver a agregarlo.
+- Al borrarlo se mantiene la regla de siempre: con reservas futuras no se puede (se sugiere pausar). Si no, se cierra su cuenta.
+- Las cuentas se crean en `App\Support\CleanerAccounts::findOrCreate`, que también usa "Add a cleaner" en los equipos. Un email de staff se rechaza.
+
+**Invitaciones**
+- `CleanerInvitation` ya no lleva un token de 60 minutos. Lleva un enlace firmado de 7 días, `GET /welcome/{user}` (`crew.welcome`, guest, `throttle:6,1`), con una huella HMAC de la contraseña actual (`check`). Cuando el limpiador elige su contraseña, la huella cambia y el enlace deja de servir.
+- Si el enlace es válido, se crea un token nuevo y redirige a `password.reset`. Si venció, ya se usó, fue alterado o no es de un limpiador, va a `/login` con un mensaje amable en `status`.
+- **Copy invite link** (ícono de enlace, solo para "Invited"): `GET /admin/crews/{crew}/cleaners/{user}/link` (`admin.crews.cleaners.link`, solo dueño, `throttle:20,1`) devuelve un enlace nuevo de 7 días. Se pide al hacer clic, no al cargar la página. Se copia al portapapeles con confirmación (toast). Si el navegador no deja copiar, se muestra el enlace para copiarlo a mano. "Email a new link" sigue igual.
+
+**Desvíos y decisiones**
+- No hay rutas nuevas para guardar limpiadores: `CrewController` y `CrewRequest` aceptan `solo` (al crear; al editar lo da el crew). En un solo, `members` no se valida y `email` sí.
+- "Add a cleaner" de equipo devuelve 404 en un crew solo.
+- Un email de un limpiador que ya existe (en otro equipo) se vincula sin invitar, igual que en equipos.
+- Se agregó `welcome` a `ReservedSlugs`.
+- `DemoSeeder`: el limpiador demo ahora es un limpiador solo, "Demo Cleaner" (sin la constante `TEAM`). Una base que ya tenga el "Demo team" lo conserva. Si se vuelve a correr el seeder, se crea además "Demo Cleaner".
+- Los limpiadores existentes figuran como "Invited" hasta su próximo inicio de sesión (no hay forma fiable de saber quién ya entró).
+- Base local migrada.
