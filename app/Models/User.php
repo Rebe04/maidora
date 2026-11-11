@@ -74,4 +74,10 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::Owner;
     }
+
+    /** The only owner left: without them nobody could reach the business settings. */
+    public function isLastOwner(): bool
+    {
+        return $this->isOwner() && ! self::query()->where('role', UserRole::Owner)->whereKeyNot($this->getKey())->exists();
+    }
 }

@@ -11,7 +11,7 @@ import HeadingSmall from '@/components/heading-small';
 
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
-export default function DeleteUser() {
+export default function DeleteUser({ canDelete = true }: { canDelete?: boolean }) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const { data, setData, delete: destroy, processing, reset, errors, clearErrors } = useForm({ password: '' });
 
@@ -30,6 +30,16 @@ export default function DeleteUser() {
         clearErrors();
         reset();
     };
+
+    // The only owner keeps their account: without one, nobody could reach the business settings.
+    if (!canDelete) {
+        return (
+            <div className="space-y-6">
+                <HeadingSmall title="Delete account" description="You're the only owner, so this account can't be deleted." />
+                <p className="text-muted-foreground text-sm">To hand the business over, ask your developer to add another owner first.</p>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">

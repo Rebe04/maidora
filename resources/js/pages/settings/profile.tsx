@@ -19,7 +19,15 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
+export default function Profile({
+    mustVerifyEmail,
+    status,
+    canDeleteAccount = true,
+}: {
+    mustVerifyEmail: boolean;
+    status?: string;
+    canDeleteAccount?: boolean;
+}) {
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
@@ -113,7 +121,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                     </form>
                 </div>
 
-                <DeleteUser />
+                <DeleteUser canDelete={canDeleteAccount} />
             </SettingsLayout>
         </AppLayout>
     );

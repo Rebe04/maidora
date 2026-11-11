@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ProfileUpdateTest extends TestCase
@@ -77,6 +79,39 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($user->fresh());
+    }
+
+    public function test_the_only_owner_cannot_delete_their_account()
+    {
+        $owner = User::factory()->create(['role' => UserRole::Owner]);
+
+        $this->actingAs($owner)->get('/settings/profile')
+            ->assertInertia(fn (Assert $page) => $page->where('canDeleteAccount', false));
+
+        $this->actingAs($owner)
+            ->from('/settings/profile')
+            ->delete('/settings/profile', ['password' => 'password'])
+            ->assertSessionHasErrors('password')
+            ->assertRedirect('/settings/profile');
+
+        $this->assertNotNull($owner->fresh());
+        $this->assertAuthenticatedAs($owner);
+    }
+
+    public function test_an_owner_can_delete_their_account_while_another_owner_remains()
+    {
+        $owner = User::factory()->create(['role' => UserRole::Owner]);
+        User::factory()->create(['role' => UserRole::Owner]);
+
+        $this->actingAs($owner)->get('/settings/profile')
+            ->assertInertia(fn (Assert $page) => $page->where('canDeleteAccount', true));
+
+        $this->actingAs($owner)
+            ->delete('/settings/profile', ['password' => 'password'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/');
+
+        $this->assertNull($owner->fresh());
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()

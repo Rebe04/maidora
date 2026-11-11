@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Bookings\BookingMailer;
 use App\Enums\BookingStatus;
+use App\Mail\Bookings\CrewNoteMail;
 use App\Models\Booking;
 use App\Models\Note;
 use App\Models\Service;
@@ -84,7 +86,9 @@ class CrewPortalController extends Controller
         $this->authorizeJob($request, $booking);
         $data = $request->validate(['body' => ['required', 'string', 'max:2000']]);
         // Part of the job's conversation: they see it with the office's notes for them.
-        $booking->notes()->create(['body' => trim($data['body']), 'for_crew' => true, 'user_id' => $request->user()->id]);
+        $note = $booking->notes()->create(['body' => trim($data['body']), 'for_crew' => true, 'user_id' => $request->user()->id]);
+        // Nobody watches the notes panel: the people who look after bookings hear about it.
+        BookingMailer::toTeam(new CrewNoteMail($booking, $note, $request->user()->name));
 
         return back()->with('success', 'Note sent to the office.');
     }

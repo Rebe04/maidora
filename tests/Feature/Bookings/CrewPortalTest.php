@@ -4,14 +4,17 @@ namespace Tests\Feature\Bookings;
 
 use App\Enums\BookingStatus;
 use App\Enums\UserRole;
+use App\Mail\Bookings\CrewNoteMail;
 use App\Models\Booking;
 use App\Models\Crew;
 use App\Models\QuoteRequest;
 use App\Models\Service;
 use App\Models\User;
 use App\Notifications\CleanerInvitation;
+use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -157,6 +160,26 @@ class CrewPortalTest extends TestCase
 
         $this->actingAs($this->cleaner)->post("/crew/jobs/{$future->id}/note", ['body' => 'Will need a ladder'])->assertSessionHasNoErrors();
         $this->assertSame('Will need a ladder', $future->notes()->sole()->body);
+    }
+
+    public function test_a_cleaners_note_is_emailed_to_the_people_who_look_after_bookings(): void
+    {
+        Mail::fake();
+        Settings::set(['bookings.recipients' => ['bookings@example.com']]);
+        $job = $this->job('2026-11-04 09:00');
+
+        $this->actingAs($this->cleaner)->post("/crew/jobs/{$job->id}/note", ['body' => 'The side gate is locked'])->assertSessionHasNoErrors();
+
+        Mail::assertQueued(CrewNoteMail::class, function (CrewNoteMail $mail) use ($job) {
+            $html = $mail->render();
+
+            return $mail->hasTo('bookings@example.com')
+                && $mail->booking->is($job)
+                && str_contains($mail->envelope()->subject, 'Ana Cleaner')
+                && str_contains($mail->envelope()->subject, $job->reference)
+                && str_contains($html, 'The side gate is locked')
+                && str_contains($html, route('admin.bookings.show', $job));
+        });
     }
 
     public function test_the_owner_adds_invites_and_removes_cleaners(): void
