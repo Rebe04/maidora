@@ -285,7 +285,7 @@ function PostEdit({ post, categories, reservedSlugs, bodyMax }: PostEditProps) {
                                 wide
                             >
                                 <div className="border-input focus-within:ring-ring flex items-center rounded-md border focus-within:ring-2 focus-within:ring-offset-2">
-                                    <span className="text-ink-soft pl-3 text-sm whitespace-nowrap">maidora.com.au/blog/</span>
+                                    <span className="text-ink-soft pl-3 text-sm whitespace-nowrap">maidora.au/blog/</span>
                                     <input
                                         id="slug"
                                         value={data.slug}

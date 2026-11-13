@@ -95,7 +95,7 @@ export default function FormSettings({ forms, fallbackRecipient, retentionOption
                     id={`${form}-recipients`}
                     value={data[form].recipients}
                     onChange={(event) => update(form, { recipients: event.target.value })}
-                    placeholder={fallbackRecipient ?? 'hello@maidora.com.au'}
+                    placeholder={fallbackRecipient ?? 'hello@maidora.au'}
                     inputMode="email"
                     autoComplete="off"
                 />

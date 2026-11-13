@@ -76,7 +76,7 @@ export default function BusinessSettings({ business }: BusinessProps) {
 
                     <FormSection title="Contact" description="Public contact details. Leave empty to hide them on the website.">
                         <Field id="email" label="Email" error={errors.email}>
-                            {input('email', { type: 'email', placeholder: 'hello@maidora.com.au' })}
+                            {input('email', { type: 'email', placeholder: 'hello@maidora.au' })}
                         </Field>
                         <Field id="phone" label="Phone" error={errors.phone}>
                             {input('phone', { type: 'tel', placeholder: '0400 000 000' })}

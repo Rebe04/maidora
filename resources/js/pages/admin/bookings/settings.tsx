@@ -389,7 +389,7 @@ export default function BookingSettings({ settings, fallbackRecipient, maxRecipi
                                 id="recipients"
                                 value={data.recipients}
                                 onChange={(event) => setData('recipients', event.target.value)}
-                                placeholder={fallbackRecipient ?? 'hello@maidora.com.au'}
+                                placeholder={fallbackRecipient ?? 'hello@maidora.au'}
                                 inputMode="email"
                                 autoComplete="off"
                             />

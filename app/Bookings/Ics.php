@@ -73,7 +73,7 @@ final class Ics
     /** The same for every version of the booking, so calendars update the event instead of adding another. */
     public static function uid(Booking $booking): string
     {
-        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'maidora.com.au';
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'maidora.au';
 
         return "{$booking->reference}@{$host}";
     }

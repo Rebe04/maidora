@@ -40,7 +40,7 @@ export function SeoFields({
                 />
             </Field>
             <div className="border-line bg-paper rounded-xl border p-4" aria-label="Google preview">
-                <p className="text-ink-soft truncate text-xs">maidora.com.au{path === '/' ? '' : ` › ${path.replace(/^\//, '')}`}</p>
+                <p className="text-ink-soft truncate text-xs">maidora.au{path === '/' ? '' : ` › ${path.replace(/^\//, '')}`}</p>
                 {/* Google's link blue: the one colour outside the brand tokens, because this imitates Google. */}
                 <p className="mt-1 truncate text-lg leading-snug text-[#1a0dab]">{truncate(shownTitle, 60)}</p>
                 <p className="text-ink-soft mt-1 line-clamp-2 text-sm leading-relaxed">{truncate(shownDescription, 155)}</p>
