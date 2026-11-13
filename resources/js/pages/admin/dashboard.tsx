@@ -126,7 +126,7 @@ function TodayPanel({ bookings }: { bookings: NonNullable<DashboardProps['bookin
                                     {job.customerName}
                                 </Link>
                                 <p className="text-ink-soft truncate text-sm">
-                                    {job.suburb} · {job.crew?.name ?? 'No team yet'}
+                                    {job.suburb} · {job.crew?.name ?? 'Not assigned yet'}
                                     {job.status === 'pending' ? ' · pending' : job.status === 'completed' ? ' · done' : ''}
                                 </p>
                             </div>

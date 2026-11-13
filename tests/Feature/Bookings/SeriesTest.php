@@ -109,7 +109,7 @@ class SeriesTest extends TestCase
         $other = SeriesGenerator::make()->startFrom($this->firstVisit(['starts_at' => '2026-11-03 13:00', 'ends_at' => '2026-11-03 15:00', 'duration_minutes' => 120]), BookingFrequency::Weekly);
         $visit = $other->bookings()->whereDate('starts_at', '2026-12-01')->sole();
         $this->assertSame($ben->id, $visit->crew_id);
-        $this->assertSame('Another team than usual: the usual one isn’t free.', $visit->attention_reason);
+        $this->assertSame('Someone other than usual: the usual cleaner or team isn’t free.', $visit->attention_reason);
     }
 
     public function test_a_removed_window_flags_unassigned_visits(): void

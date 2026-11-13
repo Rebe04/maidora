@@ -307,14 +307,14 @@ function SeriesDialog({ booking, crews, onClose }: { booking: BookingDetail; cre
                 </DialogHeader>
                 <form onSubmit={submit} className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <Field id="series-crew" label="Team" error={errors.crew_id}>
+                        <Field id="series-crew" label="Assigned to" error={errors.crew_id}>
                             <select
                                 id="series-crew"
                                 value={data.crew_id}
                                 onChange={(event) => setData('crew_id', event.target.value)}
                                 className={SELECT}
                             >
-                                <option value="">No team yet</option>
+                                <option value="">Not assigned yet</option>
                                 {crews.map((crew) => (
                                     <option key={crew.id} value={crew.id}>
                                         {crew.name}
@@ -507,14 +507,14 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
                                         `${formatTimeOf(booking.startsAt)}–${formatTimeOf(booking.endsAt)} (${formatMinutes(booking.durationMinutes)})`,
                                     ],
                                     [
-                                        'Team',
+                                        'Assigned to',
                                         booking.crew ? (
                                             <span key="crew" className="inline-flex items-center gap-1.5">
                                                 <span aria-hidden="true" className={cn('size-2 rounded-full', crewColor(booking.crew.color).dot)} />
                                                 {booking.crew.name}
                                             </span>
                                         ) : (
-                                            'No team yet'
+                                            'Not assigned yet'
                                         ),
                                     ],
                                 ]}

@@ -186,7 +186,7 @@ class BookingController extends Controller
         // Access instructions and notes never leave the admin.
         return Csv::download('maidora-bookings-'.now()->format('Y-m-d').'.csv', [
             'Reference', 'Date', 'Arrival window', 'Planned start', 'Planned end', 'Status', 'Customer', 'Email', 'Phone', 'Suburb',
-            'Service', 'Bedrooms', 'Bathrooms', 'Frequency', 'Team', 'Price', 'Final price', 'Source',
+            'Service', 'Bedrooms', 'Bathrooms', 'Frequency', 'Assigned to', 'Price', 'Final price', 'Source',
         ], $rows);
     }
 
@@ -316,7 +316,7 @@ class BookingController extends Controller
                 ? BookingPlacer::forTeam()->place($draft)
                 : BookingPlacer::forTeam()->placeAt($draft, $data['crew_id'] ?? null, CarbonImmutable::parse("{$data['date']} {$data['start_time']}"), (bool) ($data['override'] ?? false));
         } catch (SlotTaken) {
-            return back()->withErrors(['window_key' => 'No team is free in that window on that day. Choose another window, or set an exact time.'])->withInput();
+            return back()->withErrors(['window_key' => 'Nobody is free in that window on that day. Choose another window, or set an exact time.'])->withInput();
         } catch (SlotConflict $conflict) {
             return back()->withErrors(['conflicts' => implode("\n", $conflict->reasons)])->withInput();
         }
@@ -430,7 +430,7 @@ class BookingController extends Controller
                 ? BookingPlacer::forTeam()->reschedule($booking, CarbonImmutable::parse($data['date']), $data['window_key'], 'team', $request->user()->id)
                 : BookingPlacer::forTeam()->moveTo($booking, $data['crew_id'] ?? null, CarbonImmutable::parse("{$data['date']} {$data['start_time']}"), (bool) ($data['override'] ?? false), $request->user()->id);
         } catch (SlotTaken) {
-            return back()->withErrors(['window_key' => 'No team is free in that window on that day. Choose another window, or set an exact time.']);
+            return back()->withErrors(['window_key' => 'Nobody is free in that window on that day. Choose another window, or set an exact time.']);
         } catch (SlotConflict $conflict) {
             return back()->withErrors(['conflicts' => implode("\n", $conflict->reasons)]);
         } catch (LogicException $exception) {

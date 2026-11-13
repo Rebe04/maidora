@@ -122,7 +122,7 @@ class BookingRemindersTest extends TestCase
 
             return $mail->hasTo('bookings@example.com')
                 && count($mail->jobs) === 2
-                && $mail->jobs[0]['time'] === '8:00 am' && $mail->jobs[0]['pending'] && $mail->jobs[0]['team'] === 'No team yet'
+                && $mail->jobs[0]['time'] === '8:00 am' && $mail->jobs[0]['pending'] && $mail->jobs[0]['team'] === 'Not assigned yet'
                 && $mail->jobs[1]['suburb'] === 'Norwood'
                 && $mail->pending === 1
                 && str_contains($html, 'Monday 2 November')

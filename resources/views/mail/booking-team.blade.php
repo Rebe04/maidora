@@ -3,7 +3,7 @@
 {!! $intro !!}
 
 @foreach ($rows as $label => $value)
-{!! str_pad($label.':', 12) !!}{!! filled($value) ? $value : '—' !!}
+{!! str_pad($label.':', 14) !!}{!! filled($value) ? $value : '—' !!}
 @endforeach
 
 Open in the admin: {!! $adminUrl !!}

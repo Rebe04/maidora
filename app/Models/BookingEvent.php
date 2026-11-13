@@ -59,7 +59,7 @@ class BookingEvent extends Model
             },
             'status' => (self::STATUS_PHRASES[$data['to'] ?? ''] ?? 'Status changed').$by.(empty($data['reason']) ? '' : ": {$data['reason']}"),
             'rescheduled' => 'Moved from '.self::moment($data['from'] ?? null).' to '.self::moment($data['to'] ?? null).$by,
-            'crew' => ($data['crew'] ?? null) === null ? 'Team removed'.$byWho : "Team changed to {$data['crew']}".$byWho,
+            'crew' => ($data['crew'] ?? null) === null ? 'Unassigned'.$byWho : "Assigned to {$data['crew']}".$byWho,
             'override' => 'Booked despite: '.implode(' ', (array) ($data['reasons'] ?? [])),
             'price' => ($data['price'] ?? null) === null ? 'Final price cleared'.$byWho : 'Final price set to $'.number_format($data['price'] / 100, 2).$byWho,
             'hours' => 'Booked for '.self::length((int) ($data['minutes'] ?? 0)).(($data['price'] ?? null) === null ? '' : ' at $'.number_format($data['price'] / 100, 2)).$byWho,

@@ -167,7 +167,7 @@ export function SchedulePicker({
                         })}
                     </div>
                     {errors.window_key && <p className="mt-1.5 text-sm text-red-700">{errors.window_key}</p>}
-                    <p className="text-ink-soft mt-1.5 text-xs">A free team is chosen for you. Set an exact time to pick the team yourself.</p>
+                    <p className="text-ink-soft mt-1.5 text-xs">Whoever is free is chosen for you. Set an exact time to choose who goes.</p>
                 </fieldset>
             ) : (
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -181,14 +181,14 @@ export function SchedulePicker({
                             required
                         />
                     </Field>
-                    <Field id="schedule-crew" label="Team" error={errors.crew_id}>
+                    <Field id="schedule-crew" label="Assigned to" error={errors.crew_id}>
                         <select
                             id="schedule-crew"
                             value={value.crew_id}
                             onChange={(event) => set({ crew_id: event.target.value })}
                             className={SELECT}
                         >
-                            <option value="">No team yet</option>
+                            <option value="">Not assigned yet</option>
                             {crews.map((crew) => (
                                 <option key={crew.id} value={crew.id}>
                                     {crew.name}
@@ -202,12 +202,12 @@ export function SchedulePicker({
             {(availability || loading) && (
                 <div className="bg-linen rounded-2xl p-4 text-sm" aria-live="polite">
                     <p className="text-ink flex items-center gap-2 font-medium">
-                        The teams that day
+                        Who's working that day
                         {loading && <LoaderCircle aria-label="Loading" className="size-3.5 animate-spin" />}
                     </p>
                     {availability && (
                         <ul className="mt-2 space-y-1.5">
-                            {availability.crews.length === 0 && <li className="text-ink-soft">No team is taking bookings.</li>}
+                            {availability.crews.length === 0 && <li className="text-ink-soft">No cleaner or team is taking bookings.</li>}
                             {availability.crews.map((crew) => (
                                 <li key={crew.id} className="flex flex-wrap items-baseline gap-x-2">
                                     <span aria-hidden="true" className={cn('inline-block size-2 shrink-0 rounded-full', crewColor(crew.color).dot)} />

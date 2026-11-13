@@ -4,7 +4,7 @@
 
 Your booking
 @foreach ($rows as $label => $value)
-{!! str_pad($label.':', 12) !!}{!! filled($value) ? $value : '—' !!}
+{!! str_pad($label.':', 14) !!}{!! filled($value) ? $value : '—' !!}
 @endforeach
 @if ($note)
 

@@ -453,7 +453,7 @@ export default function CreateBooking({ prefill, services, extras, crews, window
                         )}
                     </FormSection>
 
-                    <FormSection title="When" description="An arrival window finds a free team; an exact time lets you choose the team.">
+                    <FormSection title="When" description="An arrival window picks whoever is free; an exact time lets you choose who goes.">
                         <div className="sm:col-span-2">
                             <SchedulePicker
                                 job={{

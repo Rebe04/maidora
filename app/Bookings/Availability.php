@@ -116,7 +116,7 @@ final class Availability
     {
         $crew = Crew::query()->with('hours')->find($crewId);
         if ($crew === null) {
-            return ['That team no longer exists.'];
+            return ['That cleaner or team no longer exists.'];
         }
 
         $reasons = [];

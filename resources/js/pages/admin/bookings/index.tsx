@@ -91,14 +91,14 @@ export default function BookingsIndex({ bookings, filters, counts, crews }: Book
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                     <SearchBox value={filters.search} onSearch={(search) => visit({ search })} placeholder="Search name, reference, suburb…" />
                     <label className="w-full sm:w-auto">
-                        <span className="sr-only">Team</span>
+                        <span className="sr-only">Cleaner or team</span>
                         <select
                             value={query.crew}
                             onChange={(event) => visit({ crew: event.target.value })}
                             className={cn(SELECT, 'w-full sm:w-auto')}
                         >
-                            <option value="">All teams</option>
-                            <option value="none">No team</option>
+                            <option value="">All cleaners and teams</option>
+                            <option value="none">Not assigned</option>
                             {crews.map((crew) => (
                                 <option key={crew.id} value={crew.id}>
                                     {crew.name}
@@ -147,7 +147,7 @@ export default function BookingsIndex({ bookings, filters, counts, crews }: Book
                                             aria-hidden="true"
                                             className={cn('size-2 rounded-full', booking.crew ? crewColor(booking.crew.color).dot : 'bg-ink-soft/30')}
                                         />
-                                        {booking.crew ? `${booking.crew.name} · ${formatTimeOf(booking.startsAt)}` : 'No team'}
+                                        {booking.crew ? `${booking.crew.name} · ${formatTimeOf(booking.startsAt)}` : 'Not assigned'}
                                     </span>
                                     {booking.price !== null && (
                                         <span

@@ -302,7 +302,7 @@ function DayView({
                                     aria-hidden="true"
                                     className={cn('size-2.5 rounded-full', crew ? crewColor(crew.color).dot : 'bg-ink-soft/40')}
                                 />
-                                <span className="text-ink truncate text-sm font-semibold">{crew?.name ?? 'No team'}</span>
+                                <span className="text-ink truncate text-sm font-semibold">{crew?.name ?? 'Not assigned'}</span>
                             </div>
                             <DropArea id={`crew-${crew?.id ?? 'none'}`} className="relative" style={{ height: (dayEnd - dayStart) * PX }}>
                                 {/* Outside working hours: shaded. */}
@@ -555,8 +555,8 @@ export default function BookingCalendar({ view, date, from, to, today, bookings,
                 </div>
                 {view !== 'month' && (
                     <p className="text-ink-soft mt-2 text-xs">
-                        Drag a booking to move it{view === 'day' ? ' to another team or time' : ' to another day'}. The customer is emailed when its
-                        time changes. Open a booking to move it with the keyboard.
+                        Drag a booking to move it{view === 'day' ? ' to another cleaner, team or time' : ' to another day'}. The customer is emailed
+                        when its time changes. Open a booking to move it with the keyboard.
                     </p>
                 )}
 

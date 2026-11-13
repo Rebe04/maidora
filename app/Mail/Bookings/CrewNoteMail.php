@@ -43,7 +43,7 @@ class CrewNoteMail extends Mailable implements ShouldQueue
                     'Customer' => $booking->customer->name,
                     'Day' => $booking->starts_at->format('l j F Y'),
                     'Arrival' => $booking->arrivalLabel(),
-                    'Team' => $booking->crew?->name ?? 'No team yet',
+                    'Assigned to' => $booking->crew?->name ?? 'Not assigned yet',
                     'Suburb' => $booking->address->suburb,
                 ],
                 'adminUrl' => route('admin.bookings.show', $booking),

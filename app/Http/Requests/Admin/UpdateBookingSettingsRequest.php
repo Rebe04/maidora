@@ -101,7 +101,7 @@ class UpdateBookingSettingsRequest extends FormRequest
                 }
 
                 if ($this->boolean('enabled') && ! BookingSettingsController::setup()['ready']) {
-                    $validator->errors()->add('enabled', 'Add at least one team with working hours and one bookable service (with its durations) before switching online booking on.');
+                    $validator->errors()->add('enabled', 'Add at least one cleaner or team with working hours and one bookable service (with its durations) before switching online booking on.');
                 }
             },
         ];

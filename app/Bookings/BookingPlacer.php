@@ -293,7 +293,7 @@ final class BookingPlacer
     private static function assignment(?int $crewId): array
     {
         return $crewId === null
-            ? ['needs_attention' => true, 'attention_reason' => 'No team assigned yet.']
+            ? ['needs_attention' => true, 'attention_reason' => 'Not assigned to anyone yet.']
             : ['needs_attention' => false, 'attention_reason' => null];
     }
 

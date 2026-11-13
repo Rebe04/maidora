@@ -127,7 +127,7 @@ export default function CrewJobs({ today, view, teams, jobs, calendar }: CrewPag
                     )}
                 </>
             )}
-            {teams.length === 0 && <p className="text-ink-soft mt-8 text-sm">You’re not on a team yet. Ask the office to add you.</p>}
+            {teams.length === 0 && <p className="text-ink-soft mt-8 text-sm">You’re not set up for jobs yet. Ask the office to add you.</p>}
         </CrewShell>
     );
 }

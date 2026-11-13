@@ -44,7 +44,7 @@ class DailyJobsDigest extends Mailable implements ShouldQueue
                 'customer' => $booking->customer->name,
                 'suburb' => $booking->address->suburb,
                 'service' => $booking->service_title,
-                'team' => $booking->crew?->name ?? 'No team yet',
+                'team' => $booking->crew?->name ?? 'Not assigned yet',
                 'pending' => $booking->status->value === 'pending',
             ])->values()->all(),
             Booking::query()->where('status', 'pending')->count(),

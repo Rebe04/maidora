@@ -69,7 +69,7 @@ class TeamBookingMail extends Mailable implements ShouldQueue
                     'Home' => $booking->homeLabel(),
                     'Day' => $booking->starts_at->format('l j F Y'),
                     'Arrival' => $booking->arrivalLabel(),
-                    'Team' => $booking->crew?->name ?? 'No team yet',
+                    'Assigned to' => $booking->crew?->name ?? 'Not assigned yet',
                     'Suburb' => $booking->address->suburb,
                     'How often' => $booking->frequency->label(),
                     'Extras' => implode(', ', array_column($booking->extras ?? [], 'name')) ?: null,

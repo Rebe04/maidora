@@ -245,7 +245,7 @@ final class SeriesGenerator
             try {
                 $booking = $this->placer->place($draft);
                 if ($series->crew_id !== null) {
-                    $booking->update(['needs_attention' => true, 'attention_reason' => 'Another team than usual: the usual one isn’t free.']);
+                    $booking->update(['needs_attention' => true, 'attention_reason' => 'Someone other than usual: the usual cleaner or team isn’t free.']);
                 }
 
                 return;
@@ -259,8 +259,8 @@ final class SeriesGenerator
         $booking->update([
             'needs_attention' => true,
             'attention_reason' => mb_substr($reason ?? match (true) {
-                $windowOffered => 'No team is free for this visit.',
-                $series->window_key === 'custom' => 'No team assigned yet.',
+                $windowOffered => 'Nobody is free for this visit.',
+                $series->window_key === 'custom' => 'Not assigned to anyone yet.',
                 default => 'Its arrival window is no longer offered.',
             }, 0, 200),
         ]);

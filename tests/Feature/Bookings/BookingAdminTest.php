@@ -246,7 +246,7 @@ class BookingAdminTest extends TestCase
         $this->actingAs($editor)->post("/admin/bookings/{$booking->id}/move", ['date' => '2026-11-05', 'mode' => 'exact', 'start_time' => '10:00', 'crew_id' => $ben->id])->assertSessionHasNoErrors();
         $this->assertSame($ben->id, $booking->fresh()->crew_id);
         Event::assertDispatchedTimes(BookingRescheduled::class, 1);
-        $this->assertSame("Team changed to Team Ben by {$editor->name}", $booking->fresh()->events->last()->describe());
+        $this->assertSame("Assigned to Team Ben by {$editor->name}", $booking->fresh()->events->last()->describe());
 
         // Onto Ana's other job: refused without an override.
         Booking::factory()->at(CarbonImmutable::parse('2026-11-06 09:00'))->create(['crew_id' => $ana->id]);

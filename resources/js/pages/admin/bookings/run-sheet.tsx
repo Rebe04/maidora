@@ -45,7 +45,7 @@ export default function RunSheet({ date, crewId, crews, jobs }: RunSheetProps) {
     const crew = crews.find((entry) => entry.id === crewId);
     const dayLabel = formatDayOf(`${date}T12:00:00+10:30`);
     const groups = jobs.reduce<Record<string, Job[]>>((byCrew, job) => {
-        const key = job.crew?.name ?? 'No team yet';
+        const key = job.crew?.name ?? 'Not assigned yet';
         (byCrew[key] ??= []).push(job);
         return byCrew;
     }, {});
@@ -68,9 +68,9 @@ export default function RunSheet({ date, crewId, crews, jobs }: RunSheetProps) {
                             />
                         </label>
                         <label className="text-sm">
-                            <span className="text-ink-soft block text-xs">Team</span>
+                            <span className="text-ink-soft block text-xs">Cleaner or team</span>
                             <select value={crewId ?? ''} onChange={(event) => go({ crew: event.target.value })} className={SELECT}>
-                                <option value="">All teams</option>
+                                <option value="">All cleaners and teams</option>
                                 {crews.map((entry) => (
                                     <option key={entry.id} value={entry.id}>
                                         {entry.name}
