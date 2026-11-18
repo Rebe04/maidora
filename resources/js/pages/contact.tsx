@@ -1,12 +1,14 @@
 import { FieldError, inputClass, labelClass, textareaClass } from '@/components/site/form-fields';
 import { EASE_OUT, riseStep, RiseWords, SPRING } from '@/components/site/motion';
 import { usePagePreview } from '@/components/site/preview';
+import { mapsUrl } from '@/components/site/site-footer';
 import { Eyebrow, SiteButton, Sparkle } from '@/components/site/ui';
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import SiteLayout from '@/layouts/site-layout';
 import { type ContactContent, type ContentImages, type PageSeo } from '@/types/content';
 import { type Contact, type Service } from '@/types/site';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Clock, LoaderCircle, Mail, MapPin, Phone } from 'lucide-react';
+import { Building2, Clock, LoaderCircle, Mail, MapPin, Phone } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useCallback, useId, useRef, useState, type FormEventHandler } from 'react';
 
@@ -272,6 +274,8 @@ function MessageForm({ content, preview }: { content: ContactContent['form']; pr
 
 export default function ContactUs({ content: published, images, seo, services, contact, preview = false }: ContactPageProps) {
     const { content } = usePagePreview(published, images, preview);
+    // The quote card points at the quote form or online booking; with neither on the site it steps aside.
+    const quoteHref = useQuoteHref('/#quote');
 
     return (
         <SiteLayout services={services} contact={contact}>
@@ -322,6 +326,19 @@ export default function ContactUs({ content: published, images, seo, services, c
                                     </a>
                                 </li>
                             )}
+                            {contact.address && (
+                                <li className="flex items-start gap-3">
+                                    <Building2 aria-hidden="true" className="text-teal-deep mt-0.5 size-5 shrink-0" />
+                                    <a
+                                        href={mapsUrl(contact.address)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-ink hover:text-teal-deep font-medium"
+                                    >
+                                        {contact.address}
+                                    </a>
+                                </li>
+                            )}
                             <li className="flex items-start gap-3">
                                 <Clock aria-hidden="true" className="text-teal-deep mt-0.5 size-5 shrink-0" />
                                 <span className="text-ink">{content.details.hours}</span>
@@ -336,14 +353,16 @@ export default function ContactUs({ content: published, images, seo, services, c
                         </ul>
                     </div>
 
-                    <div className="bg-teal-night text-linen relative overflow-hidden rounded-[2rem] p-7 sm:p-8">
-                        <Sparkle aria-hidden="true" className="absolute -right-8 -bottom-10 size-40 text-white/[0.06]" />
-                        <h2 className="font-display relative text-2xl text-white">{content.quote.title}</h2>
-                        <p className="text-linen/80 relative mt-3 leading-relaxed">{content.quote.body}</p>
-                        <SiteButton href="/#quote" variant="light" className="relative mt-6">
-                            {content.quote.cta}
-                        </SiteButton>
-                    </div>
+                    {quoteHref !== '/contact' && (
+                        <div className="bg-teal-night text-linen relative overflow-hidden rounded-[2rem] p-7 sm:p-8">
+                            <Sparkle aria-hidden="true" className="absolute -right-8 -bottom-10 size-40 text-white/[0.06]" />
+                            <h2 className="font-display relative text-2xl text-white">{content.quote.title}</h2>
+                            <p className="text-linen/80 relative mt-3 leading-relaxed">{content.quote.body}</p>
+                            <SiteButton href={quoteHref} inertia variant="light" className="relative mt-6">
+                                {content.quote.cta}
+                            </SiteButton>
+                        </div>
+                    )}
                 </aside>
             </div>
         </SiteLayout>

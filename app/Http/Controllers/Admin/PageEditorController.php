@@ -36,6 +36,8 @@ class PageEditorController extends Controller
                     'updatedAt' => $page?->updated_at?->toIso8601String(),
                     'updatedBy' => $page?->editor?->name,
                     'pending' => $schema::PENDING,
+                    'canHide' => $schema::CAN_HIDE,
+                    'hidden' => $schema::CAN_HIDE && (bool) $page?->is_hidden,
                 ];
             }, PageSchemas::all()),
         ]);
@@ -74,6 +76,8 @@ class PageEditorController extends Controller
                     'user' => $revision->user?->name,
                 ]),
             'hideable' => $schema::HIDEABLE,
+            'canHide' => $schema::CAN_HIDE,
+            'hidden' => $schema::CAN_HIDE && $page->is_hidden,
             'previewUrl' => route('admin.pages.preview', $key),
         ]);
     }
@@ -126,6 +130,17 @@ class PageEditorController extends Controller
         Page::forKey($key)->update($data);
 
         return back()->with('success', 'Search & sharing details saved.');
+    }
+
+    /** Takes a whole page off the website, or puts it back (its content is kept either way). */
+    public function updateVisibility(Request $request, string $key): RedirectResponse
+    {
+        $schema = PageSchemas::for($key);
+        abort_unless($schema::CAN_HIDE, 404);
+        $data = $request->validate(['hidden' => ['required', 'boolean']]);
+        Page::forKey($key)->update(['is_hidden' => $data['hidden'], 'updated_by' => $request->user()->id]);
+
+        return back()->with('success', $data['hidden'] ? $schema::TITLE.' page hidden from the website.' : $schema::TITLE.' page is back on the website.');
     }
 
     /** The public page rendered with the draft; the editor streams unsaved edits in via postMessage. */

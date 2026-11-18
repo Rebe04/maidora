@@ -12,6 +12,8 @@ class BlogFeedController extends Controller
 {
     public function __invoke(BlogRepository $blog, PageRepository $pages): Response
     {
+        abort_if($pages->isHidden(BlogPage::KEY), 404);
+
         return response()
             ->view('feed.blog', ['posts' => $blog->feed(), 'seo' => $pages->seo(BlogPage::KEY)])
             ->header('Content-Type', 'application/rss+xml; charset=UTF-8');

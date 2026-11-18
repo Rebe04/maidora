@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { usePrefersReducedMotion } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { type PricesContent } from '@/types/content';
@@ -98,6 +99,7 @@ export default function PriceEstimator({
     const [minutes, setMinutes] = useState(START_MINUTES);
     const [frequency, setFrequency] = useState('fortnightly');
     const booking = useOnlineBooking();
+    const quoteHref = useQuoteHref();
     const hoursId = useId();
 
     const service = priced.find((item) => item.slug === slug) ?? priced[0];
@@ -167,7 +169,8 @@ export default function PriceEstimator({
                 )}
                 <p className="text-linen/75 relative mt-5 text-sm leading-relaxed">{content.note}</p>
                 <SiteButton
-                    href="#quote"
+                    href={quoteHref}
+                    inertia={quoteHref.startsWith('/')}
                     variant="light"
                     className="relative mt-7"
                     // The quote form only asks weekly or fortnightly; a one-off visit leaves it unset.

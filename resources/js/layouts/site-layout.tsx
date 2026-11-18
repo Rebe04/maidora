@@ -4,6 +4,7 @@ import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 import { DuotoneFilter } from '@/components/site/site-image';
 import { SmoothScroll } from '@/components/site/smooth-scroll';
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { type Contact, type Service } from '@/types/site';
 import { usePage } from '@inertiajs/react';
 import { X } from 'lucide-react';
@@ -44,7 +45,7 @@ interface SiteLayoutProps {
 }
 
 export default function SiteLayout({ children, services, contact, quoteOnPage = false }: SiteLayoutProps) {
-    const quoteHref = quoteOnPage ? '#quote' : '/#quote';
+    const quoteHref = useQuoteHref(quoteOnPage ? '#quote' : '/#quote');
 
     return (
         <MotionProvider>

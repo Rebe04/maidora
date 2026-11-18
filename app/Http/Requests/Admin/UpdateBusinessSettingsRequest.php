@@ -22,6 +22,9 @@ class UpdateBusinessSettingsRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'abn' => ['nullable', 'string', 'regex:/^[0-9 ]{11,14}$/'],
             'locality' => ['required', 'string', 'max:100'],
+            'street_address' => ['nullable', 'string', 'max:120'],
+            'suburb' => ['nullable', 'string', 'max:60'],
+            'postcode' => ['nullable', 'regex:/^[0-9]{4}$/'],
             'facebook' => ['nullable', 'url', 'max:255'],
             'instagram' => ['nullable', 'url', 'max:255'],
             'notification_email' => ['nullable', 'email', 'max:150'],
@@ -35,6 +38,7 @@ class UpdateBusinessSettingsRequest extends FormRequest
     {
         return [
             'abn.regex' => 'Enter the 11-digit ABN, e.g. 12 345 678 901.',
+            'postcode.regex' => 'Enter the 4-digit postcode, e.g. 5012.',
         ];
     }
 }

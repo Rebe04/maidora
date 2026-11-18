@@ -65,6 +65,60 @@ class PageRepository
         return ContentCache::remember("page:{$key}:published", fn () => $this->find($key)?->published_at?->toIso8601String());
     }
 
+    /**
+     * Pages the owner has taken off the website (only those whose schema allows it).
+     *
+     * @return list<string>
+     */
+    public function hiddenPages(): array
+    {
+        return ContentCache::remember('pages:hidden', function () {
+            $hideable = array_map(fn (string $schema) => $schema::KEY, array_filter(PageSchemas::all(), fn (string $schema) => $schema::CAN_HIDE));
+
+            return Page::query()->where('is_hidden', true)->whereIn('key', $hideable)->orderBy('key')->pluck('key')->all();
+        });
+    }
+
+    public function isHidden(string $key): bool
+    {
+        return in_array($key, $this->hiddenPages(), true);
+    }
+
+    /**
+     * Home sections the owner has switched off.
+     *
+     * @return list<string>
+     */
+    public function hiddenHomeSections(): array
+    {
+        $home = $this->home();
+
+        return array_values(array_filter(HomePage::HIDEABLE, fn (string $section) => ! ($home[$section]['visible'] ?? true)));
+    }
+
+    /**
+     * What the public header, footer and buttons need to skip hidden pages and
+     * sections. `quote` is where "Get a quote" buttons lead: the quote form,
+     * online booking or Contact, the first one that is on the website.
+     *
+     * @return array{hiddenPages: list<string>, hiddenSections: list<string>, quote: 'form'|'book'|'contact'}
+     */
+    public function navigation(bool $bookingsEnabled): array
+    {
+        $sections = $this->hiddenHomeSections();
+
+        return [
+            'hiddenPages' => $this->hiddenPages(),
+            'hiddenSections' => $sections,
+            'quote' => match (true) {
+                ! in_array('quote', $sections, true) => 'form',
+                $bookingsEnabled => 'book',
+                ! $this->isHidden(ContactPage::KEY) => 'contact',
+                default => 'form',
+            },
+        ];
+    }
+
     /** @return array<string, array<string, mixed>> */
     public function home(): array
     {

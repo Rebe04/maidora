@@ -37,6 +37,15 @@ export type RichTextDoc = {
 /** Library images a page's content uses, keyed by asset id. */
 export type ContentImages = Record<number, SiteImageData>;
 
+/** A customer review on the home page. `rating` is a star count from `HomePage::RATINGS`. */
+export interface Review {
+    name: string;
+    location: string;
+    service: string;
+    rating: string;
+    text: string;
+}
+
 /**
  * Editable home page content. Mirrors `App\Content\HomePage::defaults()` and the
  * editor's field config (`components/admin/page-fields/home.ts`); change all three together.
@@ -53,6 +62,10 @@ export interface HomeContent {
         badges: string[];
         image: ImageId;
     };
+    /** Shown after the hero; hidden on its own while there are no reviews. */
+    reviews: { visible: boolean; eyebrow: string; title: string; intro: string; link: string; items: Review[] };
+    /** Hidden on its own while no logo has an image. */
+    clients: { visible: boolean; eyebrow: string; title: string; intro: string; logos: { name: string; url: string; image: ImageId }[] };
     ticker: { visible: boolean; items: string[] };
     approach: {
         visible: boolean;
@@ -80,11 +93,20 @@ export interface HomeContent {
         extra_task: string;
         extra_label: string;
     };
-    why: { eyebrow: string; title: string; cta: string; image: ImageId; reasons: { title: string; body: string }[] };
-    steps: { eyebrow: string; title: string; cta: string; steps: { title: string; body: string; image: ImageId }[] };
-    areas: { eyebrow: string; title: string; paragraphs: string[]; note: string; cta: string; map_caption: string };
-    quote: { eyebrow: string; title: string; intro: string; next_steps: string[]; privacy_note: string; success_title: string; success_body: string };
-    faqs: { eyebrow: string; title: string; intro: string; link: string };
+    why: { visible: boolean; eyebrow: string; title: string; cta: string; image: ImageId; reasons: { title: string; body: string }[] };
+    steps: { visible: boolean; eyebrow: string; title: string; cta: string; steps: { title: string; body: string; image: ImageId }[] };
+    areas: { visible: boolean; eyebrow: string; title: string; paragraphs: string[]; note: string; cta: string; map_caption: string };
+    quote: {
+        visible: boolean;
+        eyebrow: string;
+        title: string;
+        intro: string;
+        next_steps: string[];
+        privacy_note: string;
+        success_title: string;
+        success_body: string;
+    };
+    faqs: { visible: boolean; eyebrow: string; title: string; intro: string; link: string };
     blog: { visible: boolean; eyebrow: string; title: string; cta: string };
     final_cta: {
         visible: boolean;

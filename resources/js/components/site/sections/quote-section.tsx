@@ -98,7 +98,14 @@ function Segmented({
     );
 }
 
-export function QuoteSection({ services, content, defaultService }: { services: Service[]; content: HomeContent['quote']; defaultService?: string }) {
+/** The quote form section (`#quote`), unless the owner has hidden it: quote buttons then lead to online booking or Contact. */
+export function QuoteSection(props: { services: Service[]; content: HomeContent['quote']; defaultService?: string }) {
+    if (!props.content.visible) return null;
+
+    return <QuoteForm {...props} />;
+}
+
+function QuoteForm({ services, content, defaultService }: { services: Service[]; content: HomeContent['quote']; defaultService?: string }) {
     const options = serviceOptions(services);
     const form = usePage<{ quoteForm?: QuoteFormOptions }>().props.quoteForm ?? DEFAULT_OPTIONS;
     const { data, setData, post, processing, errors, reset, transform } = useForm<QuoteForm>({

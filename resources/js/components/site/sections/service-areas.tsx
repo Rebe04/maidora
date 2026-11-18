@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { cn } from '@/lib/utils';
 import { type HomeContent } from '@/types/content';
 import { type ServiceAreaOption } from '@/types/site';
@@ -156,11 +157,14 @@ function AdelaideMap({ active, onActiveChange }: { active: Region | null; onActi
 }
 
 export function ServiceAreas({ content, areas }: { content: HomeContent['areas']; areas: ServiceAreaOption[] }) {
+    const quoteHref = useQuoteHref();
     const [hovered, setHovered] = useState<Region | null>(null);
     // The region of the suburb found by the checker stays lit until something else is hovered.
     const [matched, setMatched] = useState<ServiceAreaOption | null>(null);
     const matchedRegion = matched && matched.region !== 'central' ? matched.region : null;
     const active = hovered ?? matchedRegion;
+
+    if (!content.visible) return null;
 
     return (
         <section id="service-areas" className="border-line/70 bg-paper border-y py-24 lg:py-32">
@@ -211,7 +215,7 @@ export function ServiceAreas({ content, areas }: { content: HomeContent['areas']
                                 <MapPin className="text-teal-deep mt-0.5 size-5 shrink-0" />
                                 {content.note}
                             </p>
-                            <SiteButton href="#quote" className="mt-8" onClick={() => focusQuoteSuburb()}>
+                            <SiteButton href={quoteHref} inertia={quoteHref.startsWith('/')} className="mt-8" onClick={() => focusQuoteSuburb()}>
                                 {content.cta}
                             </SiteButton>
                         </>

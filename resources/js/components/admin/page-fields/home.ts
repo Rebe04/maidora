@@ -1,6 +1,13 @@
 import { ROOMS } from '@/types/content';
 import { area, eyebrow, image, list, text, type PageSectionConfig } from './types';
 
+/** Star choices for a review. Mirrors `App\Content\HomePage::RATINGS`. */
+const RATINGS = [
+    { value: '5', label: '★★★★★ 5 stars' },
+    { value: '4', label: '★★★★ 4 stars' },
+    { value: '3', label: '★★★ 3 stars' },
+] as const;
+
 /** The home editor's sections. Mirrors `App\Content\HomePage::rules()`. */
 export const HOME_SECTIONS: PageSectionConfig[] = [
     {
@@ -17,6 +24,55 @@ export const HOME_SECTIONS: PageSectionConfig[] = [
             text('secondary_cta', 'Second button', 40),
             list('badges', 'Highlights under the buttons', 4, 50, 'Add highlight'),
             image('image', 'Photo', 'A wide landscape photo. It opens out to the full width of the screen as visitors scroll.'),
+        ],
+    },
+    {
+        key: 'reviews',
+        label: 'Reviews',
+        description: 'Right after the hero. Stays hidden until the first review is added.',
+        anchor: 'reviews',
+        fields: [
+            eyebrow,
+            text('title', 'Title', 100),
+            area('intro', 'Introduction', 250, 'Optional.'),
+            text('link', '“More reviews” link text', 40, 'Shown when a review link is set in Online booking settings (e.g. your Google reviews).'),
+            {
+                key: 'items',
+                label: 'Reviews',
+                type: 'repeater',
+                max: 12,
+                addLabel: 'Add review',
+                itemFields: [
+                    text('name', 'Customer name', 60, 'First name and initial is enough, e.g. “Sarah M.”'),
+                    text('location', 'Suburb', 60, 'Optional.'),
+                    text('service', 'Service', 60, 'Optional, e.g. “Regular cleaning”.'),
+                    { key: 'rating', label: 'Stars', type: 'select', options: RATINGS },
+                    area('text', 'Review', 600),
+                ],
+            },
+        ],
+    },
+    {
+        key: 'clients',
+        label: 'Client logos',
+        description: 'Logos of businesses the team cleans for. Stays hidden until a logo has an image.',
+        anchor: 'clients',
+        fields: [
+            eyebrow,
+            text('title', 'Title', 100),
+            area('intro', 'Introduction', 250, 'Optional.'),
+            {
+                key: 'logos',
+                label: 'Logos',
+                type: 'repeater',
+                max: 24,
+                addLabel: 'Add logo',
+                itemFields: [
+                    text('name', 'Business name', 80),
+                    text('url', 'Website', 255, 'Optional. The logo links there.'),
+                    image('image', 'Logo', 'PNG or JPG on a white background works best. Its alt text should name the business.'),
+                ],
+            },
         ],
     },
     {
@@ -140,7 +196,8 @@ export const HOME_SECTIONS: PageSectionConfig[] = [
     {
         key: 'quote',
         label: 'Quote form',
-        description: 'The text beside the form and the thank-you shown once it is sent. Also shown on every service page.',
+        description:
+            'The text beside the form and the thank-you shown once it is sent. Also shown on every service page. While hidden, “Get a quote” buttons lead to online booking (or Contact).',
         anchor: 'quote',
         fields: [
             eyebrow,

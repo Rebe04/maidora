@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Content\PageRepository;
 use App\Enums\ApplicationStatus;
 use App\Enums\BookingStatus;
 use App\Enums\MessageStatus;
@@ -10,6 +11,7 @@ use App\Models\Booking;
 use App\Models\ContactMessage;
 use App\Models\JobApplication;
 use App\Models\QuoteRequest;
+use App\Support\Settings;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -66,6 +68,8 @@ class HandleInertiaRequests extends Middleware
                 // Booking requests waiting for the team to confirm or decline them.
                 'bookings' => Booking::where('status', BookingStatus::Pending)->count(),
             ] : null,
+            // Hidden pages and home sections, so the public menus and quote buttons skip them.
+            'site' => fn () => app(PageRepository::class)->navigation(Settings::bookings()['enabled']),
             // Lets the SSR server resolve `route()` the same way the browser does.
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),

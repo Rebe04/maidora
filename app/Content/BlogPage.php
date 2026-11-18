@@ -14,6 +14,8 @@ class BlogPage extends PageSchema
 
     public const TITLE = 'Blog';
 
+    public const CAN_HIDE = true;
+
     public const PATH = '/blog';
 
     public const SEO_DEFAULTS = [

@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { useRichMotion } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { imageFor, type ContentImages, type HomeContent } from '@/types/content';
@@ -15,6 +16,7 @@ import { Eyebrow, SiteButton } from '../ui';
  * plan floating over it. Phones and reduced motion get the window, still.
  */
 export function HeroSection({ content, images }: { content: HomeContent['hero']; images: ContentImages }) {
+    const quoteHref = useQuoteHref();
     const frame = useRef<HTMLDivElement>(null);
     const rich = useRichMotion();
     const { scrollYProgress } = useScroll({ target: frame, offset: ['start 0.75', 'start 0.1'] });
@@ -55,7 +57,9 @@ export function HeroSection({ content, images }: { content: HomeContent['hero'];
                     <div className="rise-in lg:col-span-6 lg:col-start-7" style={riseStep(3)}>
                         <p className="text-ink-soft max-w-xl text-[1.05rem] leading-relaxed">{content.intro}</p>
                         <div className="mt-8 flex flex-wrap gap-3">
-                            <SiteButton href="#quote">{content.primary_cta}</SiteButton>
+                            <SiteButton href={quoteHref} inertia={quoteHref.startsWith('/')}>
+                                {content.primary_cta}
+                            </SiteButton>
                             <SiteButton href="#services" variant="secondary" arrow={false}>
                                 {content.secondary_cta}
                             </SiteButton>

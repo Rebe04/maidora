@@ -175,7 +175,7 @@ export default function Prices({
                 <p className="text-ink-soft mx-auto max-w-7xl px-5 pb-16 text-xs leading-relaxed sm:px-8">{content.disclaimer.text}</p>
             )}
 
-            {faqs.length > 0 && <FaqSection faqs={faqs} content={content.faqs} />}
+            {faqs.length > 0 && <FaqSection faqs={faqs} content={{ ...content.faqs, visible: true }} />}
             <QuoteSection services={services} content={blocks.quote} />
             <FinalCta content={blocks.final_cta} images={blockImages} />
         </SiteLayout>

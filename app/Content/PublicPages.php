@@ -49,7 +49,7 @@ class PublicPages
         $site = $this->site();
 
         return match ($key) {
-            HomePage::KEY => [...$site, 'areas' => $this->areas->forChecker(), 'faqs' => $this->faqs->forHome(), 'latestPosts' => $this->blog->latest(3)],
+            HomePage::KEY => [...$site, 'reviewUrl' => Settings::bookings()['review_url'], 'areas' => $this->areas->forChecker(), 'faqs' => $this->faqs->forHome(), 'latestPosts' => $this->pages->isHidden(BlogPage::KEY) ? [] : $this->blog->latest(3)],
             ServicesPage::KEY => [
                 ...$site,
                 'fromPrices' => $this->prices->fromPrices(),

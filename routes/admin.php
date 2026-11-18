@@ -90,6 +90,7 @@ Route::middleware(['auth', 'verified', 'can:access-admin'])->prefix('admin')->gr
         Route::delete('draft', 'discard')->name('discard');
         Route::post('publish', 'publish')->name('publish');
         Route::put('seo', 'updateSeo')->name('seo');
+        Route::put('visibility', 'updateVisibility')->name('visibility');
         Route::post('revisions/{revision}/restore', 'restore')->name('restore');
     });
 

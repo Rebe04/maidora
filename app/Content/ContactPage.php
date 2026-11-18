@@ -14,6 +14,8 @@ class ContactPage extends PageSchema
 
     public const TITLE = 'Contact';
 
+    public const CAN_HIDE = true;
+
     public const PATH = '/contact';
 
     public const SEO_DEFAULTS = [

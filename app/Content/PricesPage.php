@@ -14,6 +14,8 @@ class PricesPage extends PageSchema
 
     public const TITLE = 'Prices';
 
+    public const CAN_HIDE = true;
+
     public const PATH = '/prices';
 
     public const SEO_DEFAULTS = [

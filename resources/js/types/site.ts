@@ -67,6 +67,8 @@ export interface Faq {
 export interface Contact {
     email?: string;
     phone?: string;
+    /** The office address on one line (`Settings::address()`). */
+    address?: string;
 }
 
 /** A blog category link (`App\Models\Category::toLink()`). */

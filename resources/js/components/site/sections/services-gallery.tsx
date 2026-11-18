@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { useRichMotion } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { type HomeContent } from '@/types/content';
@@ -72,6 +73,7 @@ function ServiceCard({ service, index }: { service: Service; index: number }) {
 }
 
 function HelpCard({ content }: { content: Content }) {
+    const quoteHref = useQuoteHref();
     return (
         <aside className={cn(CARD, 'bg-sand flex flex-col p-7')}>
             <span className="bg-paper text-teal-deep flex size-12 items-center justify-center rounded-full">
@@ -79,7 +81,7 @@ function HelpCard({ content }: { content: Content }) {
             </span>
             <h3 className="font-display mt-auto text-[2rem] leading-[1.05]">{content.help_title}</h3>
             <p className="text-ink-soft mt-3 leading-relaxed">{content.help_body}</p>
-            <SiteButton href="#quote" className="mt-7 self-start" onClick={() => selectQuoteService('unsure')}>
+            <SiteButton href={quoteHref} inertia={quoteHref.startsWith('/')} className="mt-7 self-start" onClick={() => selectQuoteService('unsure')}>
                 {content.help_cta}
             </SiteButton>
         </aside>

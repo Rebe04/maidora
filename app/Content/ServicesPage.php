@@ -17,6 +17,8 @@ class ServicesPage extends PageSchema
 
     public const TITLE = 'Services';
 
+    public const CAN_HIDE = true;
+
     public const PATH = '/services';
 
     public const SEO_DEFAULTS = [

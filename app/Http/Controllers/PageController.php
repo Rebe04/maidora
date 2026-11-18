@@ -43,11 +43,14 @@ class PageController extends Controller
 
     public function services(): Response
     {
+        $this->abortIfHidden(ServicesPage::KEY);
+
         return $this->page(ServicesPage::KEY, $this->public->props(ServicesPage::KEY));
     }
 
     public function prices(): Response
     {
+        $this->abortIfHidden(PricesPage::KEY);
         $props = $this->public->props(PricesPage::KEY);
 
         return $this->page(PricesPage::KEY, $props, [StructuredData::faqs($props['faqs'])]);
@@ -55,16 +58,22 @@ class PageController extends Controller
 
     public function about(): Response
     {
+        $this->abortIfHidden(AboutPage::KEY);
+
         return $this->page(AboutPage::KEY, $this->public->props(AboutPage::KEY));
     }
 
     public function careers(): Response
     {
+        $this->abortIfHidden(CareersPage::KEY);
+
         return $this->page(CareersPage::KEY, $this->public->props(CareersPage::KEY));
     }
 
     public function contact(): Response
     {
+        $this->abortIfHidden(ContactPage::KEY);
+
         return $this->page(ContactPage::KEY, $this->public->props(ContactPage::KEY));
     }
 
@@ -76,6 +85,7 @@ class PageController extends Controller
 
     public function blog(Request $request): Response
     {
+        $this->abortIfHidden(BlogPage::KEY);
         $page = $this->pageNumber($request);
         $props = $this->public->blogIndexPage(null, $page);
         abort_if($page > $props['pagination']['last'], 404);
@@ -85,6 +95,7 @@ class PageController extends Controller
 
     public function blogCategory(Request $request, string $slug): Response|HttpResponse
     {
+        $this->abortIfHidden(BlogPage::KEY);
         $category = Category::query()->firstWhere('slug', $slug);
 
         if ($category === null) {
@@ -104,6 +115,8 @@ class PageController extends Controller
 
     public function blogPost(string $slug): Response|HttpResponse
     {
+        $this->abortIfHidden(BlogPage::KEY);
+
         // The live post wins; only a missing one falls back to an old address's redirect.
         $post = $this->blog->find($slug);
 
@@ -126,6 +139,12 @@ class PageController extends Controller
                 'schema' => [StructuredData::business($props['services']), StructuredData::article($data), StructuredData::breadcrumbs($trail)],
             ],
         ]);
+    }
+
+    /** A page the owner has taken off the website answers 404, as if it never existed. */
+    private function abortIfHidden(string $key): void
+    {
+        abort_if($this->pages->isHidden($key), 404);
     }
 
     public function privacy(): Response

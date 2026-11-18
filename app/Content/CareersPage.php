@@ -16,6 +16,8 @@ class CareersPage extends PageSchema
 
     public const TITLE = 'Careers';
 
+    public const CAN_HIDE = true;
+
     public const PATH = '/careers';
 
     public const SEO_DEFAULTS = [

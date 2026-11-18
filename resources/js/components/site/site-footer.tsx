@@ -5,6 +5,7 @@ import { m, useScroll, useTransform } from 'motion/react';
 import { useRef, type ReactNode } from 'react';
 import { COMPANY_LINKS, EXPLORE_LINKS, SERVICES_INDEX } from './site-nav';
 import { MaidoraLogo, SectionLink, Sparkle } from './ui';
+import { useIsShown } from './use-site-navigation';
 
 const linkClass = 'text-ink-soft transition-colors hover:text-teal-deep';
 
@@ -45,7 +46,14 @@ function Wordmark() {
     );
 }
 
+/** A Google Maps search for an address (opens the place, with directions one tap away). */
+export const mapsUrl = (address: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+
 export function SiteFooter({ services, contact, quoteHref }: { services: Service[]; contact: Contact; quoteHref: string }) {
+    const shown = useIsShown();
+    const quoteLabel =
+        quoteHref === '/book' ? 'Get pricing & book online' : quoteHref === '/contact' ? 'Ask us a question' : 'Request a tailored quote';
+
     return (
         <footer className="bg-linen">
             <div className="mx-auto max-w-7xl px-5 pt-20 pb-10 sm:px-8">
@@ -73,13 +81,21 @@ export function SiteFooter({ services, contact, quoteHref }: { services: Service
                                     </a>
                                 </li>
                             )}
-                            <li className="text-ink-soft">Adelaide, South Australia</li>
+                            <li className="text-ink-soft">
+                                {contact.address ? (
+                                    <a href={mapsUrl(contact.address)} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                                        {contact.address}
+                                    </a>
+                                ) : (
+                                    'Adelaide, South Australia'
+                                )}
+                            </li>
                             <li className="pt-2">
                                 <SectionLink
                                     href={quoteHref}
                                     className="text-teal-deep decoration-teal-deep/30 hover:decoration-teal-deep font-semibold underline underline-offset-4"
                                 >
-                                    Request a tailored quote
+                                    {quoteLabel}
                                 </SectionLink>
                             </li>
                         </ul>
@@ -93,15 +109,17 @@ export function SiteFooter({ services, contact, quoteHref }: { services: Service
                                 </Link>
                             </li>
                         ))}
-                        <li>
-                            <Link href={SERVICES_INDEX.href} className="text-teal-deep font-semibold hover:underline">
-                                All services
-                            </Link>
-                        </li>
+                        {shown(SERVICES_INDEX.href) && (
+                            <li>
+                                <Link href={SERVICES_INDEX.href} className="text-teal-deep font-semibold hover:underline">
+                                    All services
+                                </Link>
+                            </li>
+                        )}
                     </FooterColumn>
 
                     <FooterColumn title="Company" className="lg:col-span-3">
-                        {COMPANY_LINKS.map((link) => (
+                        {COMPANY_LINKS.filter((link) => shown(link.href)).map((link) => (
                             <li key={link.href}>
                                 <Link href={link.href} className={linkClass}>
                                     {link.label}
@@ -111,7 +129,7 @@ export function SiteFooter({ services, contact, quoteHref }: { services: Service
                     </FooterColumn>
 
                     <FooterColumn title="Explore" className="lg:col-span-2">
-                        {EXPLORE_LINKS.map((link) => (
+                        {EXPLORE_LINKS.filter((link) => shown(link.href)).map((link) => (
                             <li key={link.href}>
                                 <SectionLink href={link.href} className={linkClass}>
                                     {link.label}

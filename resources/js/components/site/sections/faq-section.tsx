@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { cn } from '@/lib/utils';
 import { type HomeContent } from '@/types/content';
 import { type Faq } from '@/types/site';
@@ -59,7 +60,10 @@ function FaqItem({ faq, open, onToggle }: { faq: Faq; open: boolean; onToggle: (
 }
 
 export function FaqSection({ faqs, content }: { faqs: Faq[]; content: HomeContent['faqs'] }) {
+    const quoteHref = useQuoteHref();
     const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+    if (!content.visible) return null;
 
     return (
         <section id="faqs" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
@@ -70,7 +74,7 @@ export function FaqSection({ faqs, content }: { faqs: Faq[]; content: HomeConten
                         <SectionTitle>{content.title}</SectionTitle>
                         <p className="text-ink-soft mt-6 leading-relaxed">{content.intro}</p>
                         <a
-                            href="#quote"
+                            href={quoteHref}
                             className="text-teal-deep decoration-teal-deep/30 hover:decoration-teal-deep mt-6 inline-block font-semibold underline underline-offset-[6px]"
                         >
                             {content.link}

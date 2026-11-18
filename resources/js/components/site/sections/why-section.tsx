@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { cn } from '@/lib/utils';
 import { imageFor, type ContentImages, type HomeContent } from '@/types/content';
 import { m, type Variants } from 'motion/react';
@@ -21,7 +22,10 @@ const hoverTitle: Variants = {
 };
 
 export function WhySection({ content, images }: { content: HomeContent['why']; images: ContentImages }) {
+    const quoteHref = useQuoteHref();
     const image = imageFor(images, content.image);
+
+    if (!content.visible) return null;
 
     return (
         <section id="why-maidora" className="px-3 sm:px-4">
@@ -35,7 +39,7 @@ export function WhySection({ content, images }: { content: HomeContent['why']; i
                             <SectionTitle className="text-white">{content.title}</SectionTitle>
                         </div>
                         <div className="lg:col-span-4 lg:justify-self-end">
-                            <SiteButton href="#quote" variant="light">
+                            <SiteButton href={quoteHref} inertia={quoteHref.startsWith('/')} variant="light">
                                 {content.cta}
                             </SiteButton>
                         </div>

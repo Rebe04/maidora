@@ -31,12 +31,14 @@ class StructuredData
             'email' => $business['email'],
             'telephone' => $business['phone'],
             'sameAs' => array_values(array_filter([$business['facebook'], $business['instagram']])) ?: null,
-            'address' => [
+            'address' => array_filter([
                 '@type' => 'PostalAddress',
-                'addressLocality' => 'Adelaide',
+                'streetAddress' => $business['street_address'] ?: null,
+                'postalCode' => $business['postcode'] ?: null,
+                'addressLocality' => $business['suburb'] ?: 'Adelaide',
                 'addressRegion' => 'SA',
                 'addressCountry' => 'AU',
-            ],
+            ]),
             'areaServed' => [
                 '@type' => 'City',
                 'name' => 'Adelaide',

@@ -47,6 +47,9 @@ interface PageEditorProps {
     seoDefaults: { title: string; description: string };
     revisions: Revision[];
     hideable: string[];
+    /** Whether the whole page can be taken off the website, and whether it is now. */
+    canHide: boolean;
+    hidden: boolean;
     previewUrl: string;
 }
 
@@ -175,7 +178,20 @@ export default function PageEditor(props: PageEditorProps) {
     return <PageEditorBody key={props.pageKey} {...props} />;
 }
 
-function PageEditorBody({ pageKey, title, path, pending, page, seo, seoDefaults, revisions, hideable, previewUrl }: PageEditorProps) {
+function PageEditorBody({
+    pageKey,
+    title,
+    path,
+    pending,
+    page,
+    seo,
+    seoDefaults,
+    revisions,
+    hideable,
+    canHide,
+    hidden: pageHidden,
+    previewUrl,
+}: PageEditorProps) {
     const sections = PAGE_SECTIONS[pageKey] ?? [];
     const label = `${title} page`;
     const breadcrumbs: BreadcrumbItem[] = [
@@ -197,6 +213,16 @@ function PageEditorBody({ pageKey, title, path, pending, page, seo, seoDefaults,
     const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
     const [historyOpen, setHistoryOpen] = useState(false);
     const [seoOpen, setSeoOpen] = useState(false);
+    const [togglingPage, setTogglingPage] = useState(false);
+    // Hiding the page is saved at once (no publish needed) and keeps its content.
+    const togglePage = () => {
+        setTogglingPage(true);
+        router.put(
+            route('admin.pages.visibility', pageKey),
+            { hidden: !pageHidden },
+            { preserveScroll: true, preserveState: true, only: ['hidden', 'flash'], onFinish: () => setTogglingPage(false) },
+        );
+    };
     const iframe = useRef<HTMLIFrameElement>(null);
     const saving = useRef(false);
     // Publish, discard and restore lock autosave: a new Inertia visit cancels the one in flight.
@@ -407,6 +433,19 @@ function PageEditorBody({ pageKey, title, path, pending, page, seo, seoDefaults,
                             </m.span>
                         </AnimatePresence>
                     </div>
+                    {canHide && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={togglePage}
+                            disabled={togglingPage}
+                            title={pageHidden ? 'Put this page back on the website' : 'Take this page off the website (its content is kept)'}
+                        >
+                            {togglingPage ? <LoaderCircle className="animate-spin" /> : pageHidden ? <Eye /> : <EyeOff />}
+                            <span className="hidden sm:inline">{pageHidden ? 'Show page' : 'Hide page'}</span>
+                        </Button>
+                    )}
                     <Button type="button" variant="ghost" size="sm" onClick={() => setSeoOpen(true)}>
                         <Search />
                         <span className="hidden sm:inline">Search & sharing</span>
@@ -442,6 +481,22 @@ function PageEditorBody({ pageKey, title, path, pending, page, seo, seoDefaults,
                         Publish
                     </Button>
                 </header>
+
+                {pageHidden && (
+                    <div
+                        role="status"
+                        className="bg-sand text-ink mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3 text-sm sm:mx-6"
+                    >
+                        <EyeOff aria-hidden="true" className="size-4 shrink-0" />
+                        <p className="flex-1">
+                            <span className="font-semibold">This page is hidden from the website.</span> Visitors get “page not found” and it is left
+                            out of the menus. You can keep editing it; nothing is lost.
+                        </p>
+                        <Button type="button" size="sm" variant="outline" onClick={togglePage} disabled={togglingPage} className="rounded-full">
+                            Show it again
+                        </Button>
+                    </div>
+                )}
 
                 <div
                     className={cn(

@@ -16,6 +16,8 @@ class AboutPage extends PageSchema
 
     public const TITLE = 'About';
 
+    public const CAN_HIDE = true;
+
     public const PATH = '/about';
 
     public const SEO_DEFAULTS = [

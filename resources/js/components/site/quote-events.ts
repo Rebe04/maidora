@@ -26,7 +26,8 @@ const SERVICE_PARAM = 'service';
  * choice in its URL instead (`/#quote` → `/?service=unsure#quote`).
  */
 export function withQuoteService(href: string, service: QuoteServiceChoice): string {
-    if (!href.startsWith('/')) return href;
+    // Only the quote form reads the choice (not online booking or Contact, where buttons go while it is hidden).
+    if (!href.startsWith('/') || !href.endsWith('#quote')) return href;
     const [path, hash] = href.split('#');
     const separator = path.includes('?') ? '&' : '?';
 

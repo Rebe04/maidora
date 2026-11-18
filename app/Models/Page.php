@@ -20,7 +20,7 @@ class Page extends Model
 {
     public const MAX_REVISIONS = 30;
 
-    protected $fillable = ['key', 'title', 'content', 'draft_content', 'seo_title', 'meta_description', 'og_image_id', 'published_at', 'updated_by'];
+    protected $fillable = ['key', 'title', 'content', 'draft_content', 'seo_title', 'meta_description', 'og_image_id', 'is_hidden', 'published_at', 'updated_by'];
 
     protected function casts(): array
     {
@@ -28,6 +28,7 @@ class Page extends Model
             'content' => 'array',
             'draft_content' => 'array',
             'published_at' => 'datetime',
+            'is_hidden' => 'boolean',
         ];
     }
 
@@ -36,7 +37,7 @@ class Page extends Model
         // Draft autosaves don't touch the public site, so only published changes invalidate the cache.
         static::created(fn () => DB::afterCommit(fn () => ContentCache::flush()));
         static::updated(function (Page $page) {
-            if ($page->wasChanged(['content', 'seo_title', 'meta_description', 'og_image_id'])) {
+            if ($page->wasChanged(['content', 'seo_title', 'meta_description', 'og_image_id', 'is_hidden'])) {
                 DB::afterCommit(fn () => ContentCache::flush());
             }
         });

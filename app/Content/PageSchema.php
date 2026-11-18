@@ -33,6 +33,17 @@ abstract class PageSchema
     /** @var list<string> What still waits on the client (shown in the admin, never on the site). */
     public const PENDING = [];
 
+    /** Whether the owner may take the whole page off the website (it then 404s and leaves the menus). */
+    public const CAN_HIDE = false;
+
+    /**
+     * The item shape of lists whose default is empty (`section.field` => item),
+     * so saved items keep their fields instead of being read as plain text.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    public const ITEM_SHAPES = [];
+
     /**
      * @return array<string, array<string, mixed>>
      */
@@ -62,8 +73,9 @@ abstract class PageSchema
             $saved = is_array($stored[$section] ?? null) ? $stored[$section] : [];
 
             foreach ($fields as $field => $default) {
+                $shape = static::ITEM_SHAPES["{$section}.{$field}"] ?? null;
                 $content[$section][$field] = array_key_exists($field, $saved)
-                    ? static::hydrateValue($saved[$field], $default)
+                    ? static::hydrateValue($saved[$field], $default === [] && $shape !== null ? [$shape] : $default)
                     : $default;
             }
         }

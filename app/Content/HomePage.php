@@ -18,11 +18,42 @@ class HomePage extends PageSchema
 
     public const PATH = '/';
 
-    /** Sections the owner may hide. The rest are targets of header links or CTAs. */
-    public const HIDEABLE = ['ticker', 'approach', 'scope', 'blog', 'final_cta'];
+    /**
+     * Sections the owner may hide: all but the hero and the service cards. Links
+     * to a hidden section move elsewhere (quote buttons go to online booking or
+     * Contact, footer links to it disappear).
+     */
+    public const HIDEABLE = ['ticker', 'reviews', 'clients', 'approach', 'scope', 'why', 'steps', 'areas', 'quote', 'faqs', 'blog', 'final_cta'];
 
     /** Rooms of the "Room by Room" explorer a checklist task can belong to. */
     public const ROOMS = ['kitchen', 'bathroom', 'living', 'floors', 'whole'];
+
+    /** Star ratings a review can show. */
+    public const RATINGS = ['5', '4', '3'];
+
+    public const ITEM_SHAPES = [
+        'reviews.items' => ['name' => '', 'location' => '', 'service' => '', 'rating' => '5', 'text' => ''],
+    ];
+
+    /**
+     * Client logos shown at launch (`database/seeders/clients/{file}.png`,
+     * placed by `ClientLogoSeeder`): organisations the owner's team already cleans for.
+     */
+    public const CLIENT_LOGOS = [
+        'barnacle-bill' => 'Barnacle Bill',
+        'gratis-home-care' => 'Gratis Home Care',
+        'mnd-south-australia' => 'MND South Australia',
+        'holdfast-tennis-club' => 'Holdfast Tennis Club',
+        'automatic-solutions' => 'Automatic Solutions Australia',
+        'kordamentha' => 'KordaMentha',
+        'blissana' => 'Blissana Remedial Massage Therapy',
+        'ctc' => 'CTC',
+        'three-pillar-coaching' => 'Three Pillar Coaching',
+        'impulse-boutique-lumiere-collective' => 'Impulse Boutique & Lumière Collective',
+        'key-rentals' => 'Key Rentals Property Management',
+        'lifestyle-sa' => 'Lifestyle SA',
+        'mastec' => 'Mastec',
+    ];
 
     public const SEO_DEFAULTS = [
         'title' => 'House Cleaning Adelaide | Maidora Cleaning Services',
@@ -45,6 +76,23 @@ class HomePage extends PageSchema
                 'secondary_cta' => 'Explore Our Services',
                 'badges' => ['Regular and once-off options', 'Clear cleaning scope', 'Adelaide metropolitan service'],
                 'image' => null,
+            ],
+            // Shown right after the hero; hidden on its own until the first review is added.
+            'reviews' => [
+                'visible' => true,
+                'eyebrow' => 'Reviews',
+                'title' => 'What Adelaide Households Say',
+                'intro' => 'Real feedback from the homes we clean across Adelaide.',
+                'link' => 'Read more reviews',
+                'items' => [],
+            ],
+            // Hidden on its own while no logo has an image.
+            'clients' => [
+                'visible' => true,
+                'eyebrow' => 'Trusted locally',
+                'title' => 'Trusted by Adelaide Businesses',
+                'intro' => 'The team behind Maidora also looks after these Adelaide businesses and organisations.',
+                'logos' => array_map(fn (string $name) => ['name' => $name, 'url' => '', 'image' => null], array_values(self::CLIENT_LOGOS)),
             ],
             'ticker' => [
                 'visible' => true,
@@ -92,6 +140,7 @@ class HomePage extends PageSchema
                 'extra_label' => 'By arrangement',
             ],
             'why' => [
+                'visible' => true,
                 'eyebrow' => 'Why Maidora',
                 'title' => 'Why Adelaide Households Choose Maidora',
                 'cta' => 'Experience the Maidora Difference',
@@ -105,6 +154,7 @@ class HomePage extends PageSchema
                 ],
             ],
             'steps' => [
+                'visible' => true,
                 'eyebrow' => 'How it works',
                 'title' => 'How Maidora Works',
                 'cta' => 'Start My Quote',
@@ -116,6 +166,7 @@ class HomePage extends PageSchema
                 ],
             ],
             'areas' => [
+                'visible' => true,
                 'eyebrow' => 'Service areas',
                 'title' => 'House Cleaning Throughout Adelaide',
                 'paragraphs' => [
@@ -127,6 +178,7 @@ class HomePage extends PageSchema
                 'map_caption' => 'Illustrative map. Availability is confirmed for each suburb.',
             ],
             'quote' => [
+                'visible' => true,
                 'eyebrow' => 'Get a tailored quote',
                 'title' => 'Tell Us About Your Home',
                 'intro' => 'Tell us what you need cleaned, when you need it and where you are located. We’ll help you choose the right service and prepare a tailored quote for your home.',
@@ -140,6 +192,7 @@ class HomePage extends PageSchema
                 'success_body' => 'We’ll review the details about your home and be in touch with a tailored quote. If your suburb is outside our current area, we’ll let you know.',
             ],
             'faqs' => [
+                'visible' => true,
                 'eyebrow' => 'FAQs',
                 'title' => 'Frequently Asked Questions',
                 'intro' => 'Can’t see your question? Add it to your quote request and we’ll answer it when we get back to you.',
@@ -190,6 +243,30 @@ class HomePage extends PageSchema
             'content.hero.badges.*' => $text(50),
             'content.hero.image' => $image,
 
+            // Reviews and logos may be emptied: their sections then hide on their own.
+            'content.reviews.visible' => $visible,
+            'content.reviews.eyebrow' => $text(40),
+            'content.reviews.title' => $text(100),
+            'content.reviews.intro' => ['nullable', 'string', 'max:250'],
+            'content.reviews.link' => $text(40),
+            'content.reviews.items' => ['nullable', 'array', 'max:12'],
+            'content.reviews.items.*' => ['array'],
+            'content.reviews.items.*.name' => $text(60),
+            'content.reviews.items.*.location' => ['nullable', 'string', 'max:60'],
+            'content.reviews.items.*.service' => ['nullable', 'string', 'max:60'],
+            'content.reviews.items.*.rating' => [$draft ? 'nullable' : 'required', Rule::in(self::RATINGS)],
+            'content.reviews.items.*.text' => $text(600),
+
+            'content.clients.visible' => $visible,
+            'content.clients.eyebrow' => $text(40),
+            'content.clients.title' => $text(100),
+            'content.clients.intro' => ['nullable', 'string', 'max:250'],
+            'content.clients.logos' => ['nullable', 'array', 'max:24'],
+            'content.clients.logos.*' => ['array'],
+            'content.clients.logos.*.name' => $text(80),
+            'content.clients.logos.*.url' => ['nullable', 'url:http,https', 'max:255'],
+            'content.clients.logos.*.image' => $image,
+
             'content.ticker.visible' => $visible,
             'content.ticker.items' => $list(8),
             'content.ticker.items.*' => $text(50),
@@ -229,6 +306,7 @@ class HomePage extends PageSchema
             'content.scope.extra_task' => $text(90),
             'content.scope.extra_label' => $text(30),
 
+            'content.why.visible' => $visible,
             'content.why.eyebrow' => $text(40),
             'content.why.title' => $text(100),
             'content.why.cta' => $text(40),
@@ -238,6 +316,7 @@ class HomePage extends PageSchema
             'content.why.reasons.*.title' => $text(60),
             'content.why.reasons.*.body' => $text(300),
 
+            'content.steps.visible' => $visible,
             'content.steps.eyebrow' => $text(40),
             'content.steps.title' => $text(100),
             'content.steps.cta' => $text(40),
@@ -247,6 +326,7 @@ class HomePage extends PageSchema
             'content.steps.steps.*.body' => $text(200),
             'content.steps.steps.*.image' => $image,
 
+            'content.areas.visible' => $visible,
             'content.areas.eyebrow' => $text(40),
             'content.areas.title' => $text(100),
             'content.areas.paragraphs' => $list(3),
@@ -255,6 +335,7 @@ class HomePage extends PageSchema
             'content.areas.cta' => $text(40),
             'content.areas.map_caption' => $text(120),
 
+            'content.quote.visible' => $visible,
             'content.quote.eyebrow' => $text(40),
             'content.quote.title' => $text(100),
             'content.quote.intro' => $text(400),
@@ -264,6 +345,7 @@ class HomePage extends PageSchema
             'content.quote.success_title' => $text(100),
             'content.quote.success_body' => $text(300),
 
+            'content.faqs.visible' => $visible,
             'content.faqs.eyebrow' => $text(40),
             'content.faqs.title' => $text(100),
             'content.faqs.intro' => $text(250),

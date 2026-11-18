@@ -45,7 +45,7 @@ class Settings
      * Business identity and contact details, with config values as defaults
      * until the owner saves them from the admin.
      *
-     * @return array{name: string, email: ?string, phone: ?string, abn: ?string, locality: string, facebook: ?string, instagram: ?string, notification_email: ?string}
+     * @return array{name: string, email: ?string, phone: ?string, abn: ?string, locality: string, street_address: ?string, suburb: ?string, postcode: ?string, facebook: ?string, instagram: ?string, notification_email: ?string}
      */
     public static function business(): array
     {
@@ -55,6 +55,10 @@ class Settings
             'phone' => config('maidora.phone'),
             'abn' => null,
             'locality' => 'Adelaide, South Australia',
+            // The office address the owner gave (2026-11-17); editable in Business details.
+            'street_address' => '8/197 Hanson Rd',
+            'suburb' => 'Athol Park',
+            'postcode' => '5012',
             'facebook' => null,
             'instagram' => null,
             'notification_email' => config('maidora.quote_recipient'),
@@ -249,7 +253,7 @@ class Settings
     /**
      * Public contact details, with empty values removed.
      *
-     * @return array{email?: string, phone?: string}
+     * @return array{email?: string, phone?: string, address?: string}
      */
     public static function publicContact(): array
     {
@@ -258,6 +262,23 @@ class Settings
         return array_filter([
             'email' => $business['email'],
             'phone' => $business['phone'],
+            'address' => self::address($business),
         ]);
+    }
+
+    /**
+     * The office address on one line ("8/197 Hanson Rd, Athol Park SA 5012"), or null without a street.
+     *
+     * @param  array<string, mixed>  $business  `business()`.
+     */
+    public static function address(array $business): ?string
+    {
+        if (! filled($business['street_address'] ?? null)) {
+            return null;
+        }
+
+        $place = trim(implode(' ', array_filter([$business['suburb'] ?? null, 'SA', $business['postcode'] ?? null])));
+
+        return trim($business['street_address']).', '.$place;
     }
 }

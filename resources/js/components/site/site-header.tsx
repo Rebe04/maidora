@@ -9,9 +9,10 @@ import { EASE_OUT, fadeUp, SPRING, stagger } from './motion';
 import { selectQuoteService, withQuoteService } from './quote-events';
 import { SERVICE_ICONS } from './service-icons';
 import { SiteImage } from './site-image';
-import { ABOUT_LINKS, BLOG, isCurrent, pathOf, PRICES, SERVICES_INDEX } from './site-nav';
+import { ABOUT_LINKS, BLOG, isCurrent, pathOf, PRICES, SERVICES_INDEX, type NavLink } from './site-nav';
 import { useLenis } from './smooth-scroll';
 import { MaidoraLogo, SectionLink, SiteButton } from './ui';
+import { useIsShown } from './use-site-navigation';
 
 type MenuKey = 'services' | 'about';
 
@@ -35,6 +36,7 @@ function ServicesPanel({
     onNavigate: () => void;
     onTabOut: (direction: 'back' | 'forward') => void;
 }) {
+    const shown = useIsShown();
     const [preview, setPreview] = useState(0);
     const current = services[preview];
 
@@ -91,13 +93,15 @@ function ServicesPanel({
                         })}
                     </ul>
                     <div className="border-line mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-5 text-sm font-semibold">
-                        <Link
-                            href={SERVICES_INDEX.href}
-                            onClick={onNavigate}
-                            className="text-teal-deep inline-flex items-center gap-1.5 hover:underline"
-                        >
-                            Compare all services <ArrowRight aria-hidden="true" className="size-4" />
-                        </Link>
+                        {shown(SERVICES_INDEX.href) && (
+                            <Link
+                                href={SERVICES_INDEX.href}
+                                onClick={onNavigate}
+                                className="text-teal-deep inline-flex items-center gap-1.5 hover:underline"
+                            >
+                                Compare all services <ArrowRight aria-hidden="true" className="size-4" />
+                            </Link>
+                        )}
                         <SectionLink
                             href={withQuoteService(quoteHref, 'unsure')}
                             onClick={() => {
@@ -134,7 +138,7 @@ function ServicesPanel({
 }
 
 /** The About ▾ dropdown: it sits right after its button, so Tab order is the natural one. */
-function AboutPanel({ url, onNavigate }: { url: string; onNavigate: () => void }) {
+function AboutPanel({ url, links, onNavigate }: { url: string; links: NavLink[]; onNavigate: () => void }) {
     return (
         <m.div
             id="about-menu"
@@ -145,7 +149,7 @@ function AboutPanel({ url, onNavigate }: { url: string; onNavigate: () => void }
             className="absolute top-full left-1/2 w-72 -translate-x-1/2 pt-3"
         >
             <ul className="border-line/80 bg-paper rounded-[1.5rem] border p-2 shadow-[0_30px_60px_-30px_rgba(15,59,53,0.45)]">
-                {ABOUT_LINKS.map((link) => {
+                {links.map((link) => {
                     const current = isCurrent(url, link.href);
 
                     return (
@@ -188,7 +192,11 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
     const hasServices = services.length > 0;
     const servicesCurrent = isCurrent(url, SERVICES_INDEX.href) || services.some((service) => isCurrent(url, service.path));
     const pricesCurrent = isCurrent(url, PRICES.href);
-    const aboutCurrent = ABOUT_LINKS.some((link) => isCurrent(url, link.href));
+    const shown = useIsShown();
+    const aboutLinks = ABOUT_LINKS.filter((link) => shown(link.href));
+    const aboutCurrent = aboutLinks.some((link) => isCurrent(url, link.href));
+    // While the quote form is hidden, the main button leads to online booking (or Contact).
+    const quoteLabel = quoteHref === '/book' ? 'Get Pricing & Book' : quoteHref === '/contact' ? 'Contact Us' : null;
     // The blog index, a category or an article.
     const blogCurrent = pathOf(url) === BLOG.href || pathOf(url).startsWith(`${BLOG.href}/`);
 
@@ -358,47 +366,58 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                                 </Link>
                             )}
                         </li>
-                        <li className="relative">
-                            {pill('prices')}
-                            <Link
-                                href={PRICES.href}
-                                aria-current={pricesCurrent ? 'page' : undefined}
-                                onMouseEnter={() => setHovered('prices')}
-                                onFocus={() => setHovered('prices')}
-                                className={cn(navItemClass, pricesCurrent && 'text-ink')}
+                        {shown(PRICES.href) && (
+                            <li className="relative">
+                                {pill('prices')}
+                                <Link
+                                    href={PRICES.href}
+                                    aria-current={pricesCurrent ? 'page' : undefined}
+                                    onMouseEnter={() => setHovered('prices')}
+                                    onFocus={() => setHovered('prices')}
+                                    className={cn(navItemClass, pricesCurrent && 'text-ink')}
+                                >
+                                    {PRICES.label}
+                                </Link>
+                            </li>
+                        )}
+                        {aboutLinks.length > 0 && (
+                            <li
+                                className="relative"
+                                {...hoverProps('about')}
+                                // Tabbing past the last About link closes its menu.
+                                onBlur={(event) =>
+                                    event.relatedTarget &&
+                                    !event.currentTarget.contains(event.relatedTarget as Node) &&
+                                    menu === 'about' &&
+                                    setMenu(null)
+                                }
                             >
-                                {PRICES.label}
-                            </Link>
-                        </li>
-                        <li
-                            className="relative"
-                            {...hoverProps('about')}
-                            // Tabbing past the last About link closes its menu.
-                            onBlur={(event) =>
-                                event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node) && menu === 'about' && setMenu(null)
-                            }
-                        >
-                            {pill('about')}
-                            {menuButton('about', 'About', aboutCurrent)}
-                            <AnimatePresence>{menu === 'about' && <AboutPanel url={url} onNavigate={() => setMenu(null)} />}</AnimatePresence>
-                        </li>
-                        <li className="relative">
-                            {pill('blog')}
-                            <Link
-                                href={BLOG.href}
-                                aria-current={blogCurrent ? 'page' : undefined}
-                                onMouseEnter={() => setHovered('blog')}
-                                onFocus={() => setHovered('blog')}
-                                className={cn(navItemClass, blogCurrent && 'text-ink')}
-                            >
-                                {BLOG.label}
-                            </Link>
-                        </li>
+                                {pill('about')}
+                                {menuButton('about', 'About', aboutCurrent)}
+                                <AnimatePresence>
+                                    {menu === 'about' && <AboutPanel url={url} links={aboutLinks} onNavigate={() => setMenu(null)} />}
+                                </AnimatePresence>
+                            </li>
+                        )}
+                        {shown(BLOG.href) && (
+                            <li className="relative">
+                                {pill('blog')}
+                                <Link
+                                    href={BLOG.href}
+                                    aria-current={blogCurrent ? 'page' : undefined}
+                                    onMouseEnter={() => setHovered('blog')}
+                                    onFocus={() => setHovered('blog')}
+                                    className={cn(navItemClass, blogCurrent && 'text-ink')}
+                                >
+                                    {BLOG.label}
+                                </Link>
+                            </li>
+                        )}
                     </ul>
                 </nav>
 
                 <div className="flex items-center gap-2">
-                    {booking.enabled && (
+                    {booking.enabled && quoteHref !== '/book' && (
                         <SiteButton href="/book" inertia variant="secondary" arrow={false} className="hidden h-11 px-5 text-sm xl:inline-flex">
                             Book online
                         </SiteButton>
@@ -413,7 +432,7 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                             setMenu(null);
                         }}
                     >
-                        Get a Quote
+                        {quoteLabel ?? 'Get a Quote'}
                     </SiteButton>
                     <button
                         type="button"
@@ -496,19 +515,21 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                                 </>
                             )}
                             <ul className="mt-4">
-                                {[SERVICES_INDEX, PRICES, ...ABOUT_LINKS, BLOG].map((link) => (
-                                    <m.li key={link.href} variants={fadeUp}>
-                                        <Link
-                                            href={link.href}
-                                            onClick={() => setOpen(false)}
-                                            aria-current={(link === BLOG ? blogCurrent : isCurrent(url, link.href)) ? 'page' : undefined}
-                                            className="border-line font-display text-ink aria-[current=page]:text-teal-deep flex items-center justify-between border-b py-5 text-3xl"
-                                        >
-                                            {link.href === SERVICES_INDEX.href && hasServices ? 'All Services' : link.label}
-                                            <ArrowUpRight aria-hidden="true" className="text-teal-deep size-5" />
-                                        </Link>
-                                    </m.li>
-                                ))}
+                                {[SERVICES_INDEX, PRICES, ...ABOUT_LINKS, BLOG]
+                                    .filter((link) => shown(link.href))
+                                    .map((link) => (
+                                        <m.li key={link.href} variants={fadeUp}>
+                                            <Link
+                                                href={link.href}
+                                                onClick={() => setOpen(false)}
+                                                aria-current={(link === BLOG ? blogCurrent : isCurrent(url, link.href)) ? 'page' : undefined}
+                                                className="border-line font-display text-ink aria-[current=page]:text-teal-deep flex items-center justify-between border-b py-5 text-3xl"
+                                            >
+                                                {link.href === SERVICES_INDEX.href && hasServices ? 'All Services' : link.label}
+                                                <ArrowUpRight aria-hidden="true" className="text-teal-deep size-5" />
+                                            </Link>
+                                        </m.li>
+                                    ))}
                             </ul>
                             <m.div variants={fadeUp}>
                                 <SiteButton
@@ -517,9 +538,9 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                                     className="mt-8 w-full"
                                     onClick={() => setOpen(false)}
                                 >
-                                    Get a Tailored Quote
+                                    {quoteLabel ?? 'Get a Tailored Quote'}
                                 </SiteButton>
-                                {booking.enabled && (
+                                {booking.enabled && quoteHref !== '/book' && (
                                     <SiteButton href="/book" inertia variant="secondary" className="mt-3 w-full" onClick={() => setOpen(false)}>
                                         Book online
                                     </SiteButton>

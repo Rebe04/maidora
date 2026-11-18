@@ -5,6 +5,7 @@ import { headingAnchors, RichText } from '@/components/site/rich-text';
 import { FinalCta } from '@/components/site/sections/final-cta';
 import { SiteImage } from '@/components/site/site-image';
 import { SectionTitle } from '@/components/site/ui';
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { usePrefersReducedMotion } from '@/hooks/use-media-query';
 import SiteLayout from '@/layouts/site-layout';
 import { cn } from '@/lib/utils';
@@ -131,7 +132,8 @@ export default function BlogPost({ post: published, related, content, services, 
     );
     const tocIds = useMemo(() => toc.map((anchor) => anchor.id), [toc]);
     const active = useActiveHeading(tocIds);
-    const cta = { title: content.post.cta_title, body: content.post.cta_body, button: content.post.cta_button, href: '/#quote' };
+    const quoteHref = useQuoteHref('/#quote');
+    const cta = { title: content.post.cta_title, body: content.post.cta_body, button: content.post.cta_button, href: quoteHref };
 
     return (
         <SiteLayout services={services} contact={contact}>

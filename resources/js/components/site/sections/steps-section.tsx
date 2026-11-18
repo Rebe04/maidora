@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { useRichMotion } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 import { imageFor, type ContentImages, type HomeContent } from '@/types/content';
@@ -82,9 +83,12 @@ function StepCard({
  * Phones get the same cards as a plain list.
  */
 export function StepsSection({ content, images }: { content: HomeContent['steps']; images: ContentImages }) {
+    const quoteHref = useQuoteHref();
     const stack = useRef<HTMLOListElement>(null);
     const rich = useRichMotion();
     const { scrollYProgress } = useScroll({ target: stack, offset: ['start 0.3', 'end end'] });
+
+    if (!content.visible) return null;
 
     return (
         <section id="how-it-works" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
@@ -93,7 +97,7 @@ export function StepsSection({ content, images }: { content: HomeContent['steps'
                     <Eyebrow>{content.eyebrow}</Eyebrow>
                     <SectionTitle>{content.title}</SectionTitle>
                 </div>
-                <SiteButton href="#quote" className="self-start md:self-auto">
+                <SiteButton href={quoteHref} inertia={quoteHref.startsWith('/')} className="self-start md:self-auto">
                     {content.cta}
                 </SiteButton>
             </Reveal>

@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { cn } from '@/lib/utils';
 import { ROOMS, type HomeContent, type RoomKey } from '@/types/content';
 import { Check, ClipboardCheck, Plus, ShieldCheck } from 'lucide-react';
@@ -131,6 +132,7 @@ const row: Variants = {
  * and highlights its tasks. Service pages show it under their own title.
  */
 export function ScopeSection({ content, variant = 'home' }: { content: HomeContent['scope']; variant?: 'home' | 'service' }) {
+    const quoteHref = useQuoteHref();
     const [chosen, setChosen] = useState<RoomKey | null>(null);
     const [hovered, setHovered] = useState<RoomKey | null>(null);
 
@@ -158,7 +160,7 @@ export function ScopeSection({ content, variant = 'home' }: { content: HomeConte
                             <ShieldCheck className="text-teal-deep mt-0.5 size-5 shrink-0" />
                             {content.promise}
                         </p>
-                        <SiteButton href="#quote" className="mt-8">
+                        <SiteButton href={quoteHref} inertia={quoteHref.startsWith('/')} className="mt-8">
                             {content.cta}
                         </SiteButton>
                     </Reveal>

@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { cn } from '@/lib/utils';
 import { type ServiceAreaOption } from '@/types/site';
 import { MapPin, Search } from 'lucide-react';
@@ -48,6 +49,7 @@ export function SuburbChecker({
     cta: string;
     onResult: (area: ServiceAreaOption | null) => void;
 }) {
+    const quoteHref = useQuoteHref();
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
     const [highlighted, setHighlighted] = useState(0);
@@ -246,7 +248,8 @@ export function SuburbChecker({
                                 </p>
                             </div>
                             <SiteButton
-                                href="#quote"
+                                href={quoteHref}
+                                inertia={quoteHref.startsWith('/')}
                                 variant={result.found ? 'primary' : 'secondary'}
                                 className="h-11 shrink-0 self-start px-5 text-sm sm:self-auto"
                                 onClick={() => focusQuoteSuburb(result.found ? result.area.suburb : result.query)}

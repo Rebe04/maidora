@@ -4,7 +4,7 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ExternalLink, EyeOff } from 'lucide-react';
 import { m } from 'motion/react';
 
 interface PageRow {
@@ -17,6 +17,9 @@ interface PageRow {
     updatedBy: string | null;
     /** What still waits on the client's content. */
     pending: string[];
+    canHide: boolean;
+    /** Taken off the website (404, out of the menus) from its editor. */
+    hidden: boolean;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Pages', href: '/admin/pages' }];
@@ -56,13 +59,21 @@ export default function PagesIndex({ pages }: { pages: PageRow[] }) {
                                         </h2>
                                         <p className="text-ink-soft mt-1 text-sm">{page.path}</p>
                                     </div>
-                                    <span
-                                        className={cn(
-                                            'shrink-0 rounded-full px-3 py-1 text-xs font-semibold',
-                                            page.hasDraft ? 'bg-sand text-ink' : 'bg-mint text-teal-deep',
+                                    <span className="flex shrink-0 flex-col items-end gap-1.5">
+                                        <span
+                                            className={cn(
+                                                'rounded-full px-3 py-1 text-xs font-semibold',
+                                                page.hasDraft ? 'bg-sand text-ink' : 'bg-mint text-teal-deep',
+                                            )}
+                                        >
+                                            {page.hasDraft ? 'Unpublished changes' : 'Published'}
+                                        </span>
+                                        {page.hidden && (
+                                            <span className="bg-ink inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-white">
+                                                <EyeOff aria-hidden="true" className="size-3" />
+                                                Hidden from the website
+                                            </span>
                                         )}
-                                    >
-                                        {page.hasDraft ? 'Unpublished changes' : 'Published'}
                                     </span>
                                 </div>
 

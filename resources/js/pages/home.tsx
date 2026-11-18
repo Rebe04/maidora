@@ -1,10 +1,12 @@
 import { usePagePreview } from '@/components/site/preview';
 import { ApproachSection } from '@/components/site/sections/approach-section';
+import { ClientsSection } from '@/components/site/sections/clients-section';
 import { FaqSection } from '@/components/site/sections/faq-section';
 import { FinalCta } from '@/components/site/sections/final-cta';
 import { HeroSection } from '@/components/site/sections/hero-section';
 import { LatestPosts } from '@/components/site/sections/latest-posts';
 import { QuoteSection } from '@/components/site/sections/quote-section';
+import { ReviewsSection } from '@/components/site/sections/reviews-section';
 import { ScopeSection } from '@/components/site/sections/scope-section';
 import { ServiceAreas } from '@/components/site/sections/service-areas';
 import { ServiceTicker } from '@/components/site/sections/service-ticker';
@@ -26,6 +28,8 @@ interface HomeProps {
     /** The three newest articles (`BlogRepository::latest()`). */
     latestPosts: PostCard[];
     contact: Contact;
+    /** Where "Read more reviews" leads (Online booking settings → review link), if set. */
+    reviewUrl?: string | null;
     /** Set when rendered inside the admin editor's live-preview iframe. */
     preview?: boolean;
 }
@@ -39,6 +43,7 @@ export default function Home({
     faqs,
     latestPosts,
     contact,
+    reviewUrl = null,
     preview = false,
 }: HomeProps) {
     const { content, images } = usePagePreview(publishedContent, publishedImages, preview);
@@ -50,6 +55,8 @@ export default function Home({
             </Head>
 
             <HeroSection content={content.hero} images={images} />
+            <ReviewsSection content={content.reviews} reviewUrl={reviewUrl} />
+            <ClientsSection content={content.clients} images={images} />
             <ServiceTicker content={content.ticker} />
             <ApproachSection content={content.approach} images={images} />
             <ServicesGallery services={services} content={content.services} />

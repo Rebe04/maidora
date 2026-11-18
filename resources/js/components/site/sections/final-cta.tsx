@@ -1,3 +1,4 @@
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { imageFor, type ContentImages, type HomeContent } from '@/types/content';
 import { m } from 'motion/react';
 import { useOnlineBooking } from '../booking/links';
@@ -16,6 +17,8 @@ export function FinalCta({
     quoteHref?: string;
 }) {
     const booking = useOnlineBooking();
+    // `quoteHref` is the form's address; while the form is hidden the button follows it elsewhere.
+    const target = useQuoteHref(quoteHref);
     if (!content.visible) return null;
 
     const image = imageFor(images, content.image);
@@ -50,7 +53,7 @@ export function FinalCta({
                         {content.body}
                     </m.p>
                     <m.div variants={fadeUp} className="mt-10 flex flex-wrap justify-center gap-3">
-                        <SiteButton href={quoteHref} inertia={quoteHref.startsWith('/')} variant="light">
+                        <SiteButton href={target} inertia={target.startsWith('/')} variant="light">
                             {content.primary_cta}
                         </SiteButton>
                         {booking.enabled && (

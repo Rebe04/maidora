@@ -4,6 +4,7 @@ import { usePagePreview } from '@/components/site/preview';
 import { FinalCta } from '@/components/site/sections/final-cta';
 import { SiteImage } from '@/components/site/site-image';
 import { Eyebrow, SectionTitle, SiteButton, Sparkle } from '@/components/site/ui';
+import { useIsShown } from '@/components/site/use-site-navigation';
 import SiteLayout from '@/layouts/site-layout';
 import { cn } from '@/lib/utils';
 import { imageFor, type AboutContent, type AboutIcon, type ContentImages, type PageSeo, type SharedBlockProps } from '@/types/content';
@@ -44,6 +45,7 @@ export default function About({
     preview = false,
 }: AboutProps) {
     const { content, images } = usePagePreview(published, publishedImages, preview);
+    const shown = useIsShown();
     const heroPhoto = imageFor(images, content.hero.image);
     const storyPhoto = imageFor(images, content.story.image);
     const gallery = content.gallery.photos.map((photo) => imageFor(images, photo.image)).filter((photo): photo is SiteImageData => photo !== null);
@@ -195,15 +197,17 @@ export default function About({
                 {[
                     { title: content.links.careers_title, body: content.links.careers_body, cta: content.links.careers_cta, href: '/careers' },
                     { title: content.links.contact_title, body: content.links.contact_body, cta: content.links.contact_cta, href: '/contact' },
-                ].map((card) => (
-                    <Reveal key={card.href} className="bg-mint/60 rounded-[2rem] p-8 sm:p-10">
-                        <h2 className="font-display text-ink text-3xl">{card.title}</h2>
-                        <p className="text-ink-soft mt-3 leading-relaxed">{card.body}</p>
-                        <SiteButton href={card.href} inertia variant="secondary" className="mt-7">
-                            {card.cta}
-                        </SiteButton>
-                    </Reveal>
-                ))}
+                ]
+                    .filter((card) => shown(card.href))
+                    .map((card) => (
+                        <Reveal key={card.href} className="bg-mint/60 rounded-[2rem] p-8 sm:p-10">
+                            <h2 className="font-display text-ink text-3xl">{card.title}</h2>
+                            <p className="text-ink-soft mt-3 leading-relaxed">{card.body}</p>
+                            <SiteButton href={card.href} inertia variant="secondary" className="mt-7">
+                                {card.cta}
+                            </SiteButton>
+                        </Reveal>
+                    ))}
             </section>
 
             <FinalCta content={blocks.final_cta} images={blockImages} quoteHref="/#quote" />

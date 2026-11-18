@@ -2,6 +2,7 @@ import { FieldError, inputClass, labelClass, textareaClass } from '@/components/
 import { duration, hours } from '@/components/site/format';
 import { EASE_OUT, SPRING } from '@/components/site/motion';
 import { Sparkle } from '@/components/site/ui';
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import { cn } from '@/lib/utils';
 import { type BookContent } from '@/types/content';
 import { type Contact, type ServiceAreaOption } from '@/types/site';
@@ -138,6 +139,8 @@ export function BookingWizard({
     contact: Contact;
     preview: boolean;
 }) {
+    // "Ask for a quote instead" links: the quote form, or Contact while the form is hidden.
+    const askHref = useQuoteHref('/#quote', { fromBooking: true });
     const id = useId();
     const reduceMotion = useReducedMotion();
     const [step, setStep] = useState(0);
@@ -404,7 +407,7 @@ export function BookingWizard({
             <div className="border-line bg-paper rounded-[2rem] border p-8">
                 <h2 className="font-display text-ink text-3xl">Online booking is taking a break</h2>
                 <p className="text-ink-soft mt-3">Request a quote and we’ll get back to you with a time.</p>
-                <Link href="/#quote" className="text-teal-deep mt-5 inline-flex font-semibold hover:underline">
+                <Link href={askHref} className="text-teal-deep mt-5 inline-flex font-semibold hover:underline">
                     Request a quote
                 </Link>
             </div>
@@ -511,7 +514,7 @@ export function BookingWizard({
                                         <p className="text-ink font-semibold">{content.unavailable.title}</p>
                                         <p className="text-ink-soft mt-1 text-sm">{content.unavailable.body}</p>
                                         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-                                            <Link href="/#quote" className="text-teal-deep hover:underline">
+                                            <Link href={askHref} className="text-teal-deep hover:underline">
                                                 Request a quote
                                             </Link>
                                             <Link href="/contact" className="text-teal-deep hover:underline">
@@ -701,7 +704,7 @@ export function BookingWizard({
                                 {!loadingDays && days && !monthHasRoom && (
                                     <p className="bg-linen text-ink rounded-2xl p-4 text-sm">
                                         No free times this month. Try the next one, or{' '}
-                                        <Link href="/#quote" className="text-teal-deep font-semibold hover:underline">
+                                        <Link href={askHref} className="text-teal-deep font-semibold hover:underline">
                                             request a quote instead
                                         </Link>
                                         .

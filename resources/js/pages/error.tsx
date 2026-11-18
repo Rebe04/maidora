@@ -1,5 +1,6 @@
 import { riseStep, RiseWords } from '@/components/site/motion';
 import { Eyebrow, SiteButton, Sparkle } from '@/components/site/ui';
+import { useQuoteHref } from '@/components/site/use-site-navigation';
 import SiteLayout from '@/layouts/site-layout';
 import { type Contact, type Service } from '@/types/site';
 import { Head, Link } from '@inertiajs/react';
@@ -32,6 +33,7 @@ const COPY: Record<ErrorProps['status'], { title: string; body: string }> = {
 
 export default function Error({ status, services, contact }: ErrorProps) {
     const copy = COPY[status] ?? COPY[500];
+    const quoteHref = useQuoteHref('/#quote');
 
     return (
         <SiteLayout services={services} contact={contact}>
@@ -61,7 +63,7 @@ export default function Error({ status, services, contact }: ErrorProps) {
                         </div>
                         <p className="rise-in text-ink-soft mt-8 text-sm" style={riseStep(4)}>
                             Looking for a price?{' '}
-                            <a href="/#quote" className="text-teal-deep font-semibold underline underline-offset-4">
+                            <a href={quoteHref} className="text-teal-deep font-semibold underline underline-offset-4">
                                 Request a quote
                             </a>{' '}
                             or{' '}

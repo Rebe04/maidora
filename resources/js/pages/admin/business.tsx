@@ -14,6 +14,9 @@ type BusinessForm = {
     phone: string;
     abn: string;
     locality: string;
+    street_address: string;
+    suburb: string;
+    postcode: string;
     facebook: string;
     instagram: string;
     notification_email: string;
@@ -30,6 +33,9 @@ export default function BusinessSettings({ business }: BusinessProps) {
         phone: business.phone ?? '',
         abn: business.abn ?? '',
         locality: business.locality ?? '',
+        street_address: business.street_address ?? '',
+        suburb: business.suburb ?? '',
+        postcode: business.postcode ?? '',
         facebook: business.facebook ?? '',
         instagram: business.instagram ?? '',
         notification_email: business.notification_email ?? '',
@@ -80,6 +86,21 @@ export default function BusinessSettings({ business }: BusinessProps) {
                         </Field>
                         <Field id="phone" label="Phone" error={errors.phone}>
                             {input('phone', { type: 'tel', placeholder: '0400 000 000' })}
+                        </Field>
+                        <Field
+                            id="street_address"
+                            label="Office address"
+                            error={errors.street_address}
+                            hint="Street and unit. Leave empty to show only the location."
+                            wide
+                        >
+                            {input('street_address', { placeholder: '8/197 Hanson Rd', autoComplete: 'street-address' })}
+                        </Field>
+                        <Field id="suburb" label="Suburb" error={errors.suburb}>
+                            {input('suburb', { placeholder: 'Athol Park' })}
+                        </Field>
+                        <Field id="postcode" label="Postcode" error={errors.postcode} hint="South Australia.">
+                            {input('postcode', { inputMode: 'numeric', placeholder: '5012', maxLength: 4 })}
                         </Field>
                     </FormSection>
 
