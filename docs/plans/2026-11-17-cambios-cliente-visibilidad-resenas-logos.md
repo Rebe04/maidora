@@ -52,6 +52,14 @@ El dominio real es **absolutedomestics.com.au** (con "s"). Su reserva es una app
 6. **Nota de insumos en el resumen** (si los productos los pone la casa o el limpiador). Es texto: puede ir en la nota de revisión, que ya es editable.
 7. *Opcional / más adelante:* cupones por enlace (`?coupon=`) para campañas, una vía de reserva para NDIS/DVA (ellos la tienen aparte), "varios días por semana" en las regulares y analítica del embudo (Fase 6).
 
+### Implementado el 2026-11-18 (puntos 2 a 5)
+- **Barra fija en el celular** con el precio, las horas, "Step N of 5" y el botón Continue/Book. Se esconde cuando el resumen (y el footer, que va debajo) entran en pantalla.
+- **Trust panel** debajo del resumen de precio: título y hasta 6 puntos, con los textos de "Why Maidora" que dio el cliente. Se edita en Pages → Book online → Trust panel y se puede ocultar con el ojo.
+- **Step notes**: una frase con escudo debajo del título de cada uno de los 4 primeros pasos. Se editan en Pages → Book online → Step notes; si se deja una vacía, ese paso no muestra nada.
+- **Teléfono de ayuda** junto a los pasos ("Need help? Call" + el teléfono de Business details). Solo aparece si hay teléfono cargado.
+- Test: `SiteVisibilityTest::test_the_booking_page_carries_step_notes_and_a_hideable_trust_panel`.
+- Hallazgo: en /book, el `useId` del servidor (SSR) no coincide con el del navegador. Etiquetas y campos siguen enlazados porque los dos salen del HTML del servidor, pero lo que solo se dibuja en el navegador no puede apuntar a esos ids. Por eso el formulario usa un id fijo (`booking-wizard-form`). Conviene buscar algún día qué componente se dibuja distinto en el servidor (la animación de entrada de la marca, o algo que depende de `window`).
+
 ### Lo que **no** conviene copiar
 - Cambiar día y franja horaria por "días preferidos": perderíamos la agenda automática, que es nuestra ventaja.
 - Su estilo de marca. Lo de arriba se implementa con el diseño teal/linen de Maidora.

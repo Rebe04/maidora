@@ -1,4 +1,4 @@
-import { area, text, type PageSectionConfig } from './types';
+import { area, list, text, type PageSectionConfig } from './types';
 
 /** The Book online page editor's sections. Mirrors `App\Content\BookPage::rules()`. */
 export const BOOK_SECTIONS: PageSectionConfig[] = [
@@ -30,6 +30,24 @@ export const BOOK_SECTIONS: PageSectionConfig[] = [
         label: 'Suburb not covered',
         description: 'Shown when a visitor’s suburb isn’t one you clean (Service areas), with links to the quote form and Contact.',
         fields: [text('title', 'Title', 80), area('body', 'Text', 250)],
+    },
+    {
+        key: 'guide',
+        label: 'Step notes',
+        description: 'A short reassuring line under each step’s heading. Leave one empty to show nothing there.',
+        fields: [
+            text('where_note', 'Step 1 (where and what)', 160),
+            text('home_note', 'Step 2 (your home)', 160),
+            text('when_note', 'Step 3 (day and time)', 160),
+            text('details_note', 'Step 4 (your details)', 160),
+            text('help_label', 'Help line before the phone number', 40, 'Shown beside the steps with the phone from Business details.'),
+        ],
+    },
+    {
+        key: 'trust',
+        label: 'Trust panel',
+        description: 'The short list beside the price, so visitors feel safe booking.',
+        fields: [text('title', 'Title', 80), list('items', 'Points', 6, 90, 'Add point')],
     },
     {
         key: 'review',

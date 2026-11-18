@@ -1,5 +1,5 @@
 import { FieldError, inputClass, labelClass, textareaClass } from '@/components/site/form-fields';
-import { duration, hours } from '@/components/site/format';
+import { duration, hours, money } from '@/components/site/format';
 import { EASE_OUT, SPRING } from '@/components/site/motion';
 import { Sparkle } from '@/components/site/ui';
 import { useQuoteHref } from '@/components/site/use-site-navigation';
@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { type BookContent } from '@/types/content';
 import { type Contact, type ServiceAreaOption } from '@/types/site';
 import { Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Check, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, LoaderCircle, Phone, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEventHandler, type ReactNode } from 'react';
 import { CalendarPicker } from './calendar-picker';
@@ -156,6 +156,23 @@ export function BookingWizard({
     const moved = useRef(false);
     const lastSuburb = useRef<string | null>(null);
     const restored = useRef(false);
+    // The phone price bar steps aside once the summary (and the footer after it) scrolls into view.
+    // A callback ref, so the observer follows the element if React swaps it.
+    const [summaryNode, setSummaryNode] = useState<HTMLDivElement | null>(null);
+    const [summaryInView, setSummaryInView] = useState(false);
+    useEffect(() => {
+        if (!summaryNode) return;
+        // Reached once its top enters the screen, and stays reached while it (or the footer) is above.
+        const check = () => setSummaryInView(summaryNode.getBoundingClientRect().top < window.innerHeight);
+        check();
+        window.addEventListener('scroll', check, { passive: true });
+        window.addEventListener('resize', check);
+
+        return () => {
+            window.removeEventListener('scroll', check);
+            window.removeEventListener('resize', check);
+        };
+    }, [summaryNode]);
 
     const { data, setData, post, processing, errors, clearErrors } = useForm<BookingForm>({
         suburb: '',
@@ -445,6 +462,10 @@ export function BookingWizard({
         );
     }
 
+    const stepNotes = [content.guide.where_note, content.guide.home_note, content.guide.when_note, content.guide.details_note, ''];
+    // Fixed (one wizard per page): the phone bar only renders in the browser, where `useId` can differ from the server-rendered form's.
+    const formId = 'booking-wizard-form';
+
     const fieldProps = (name: keyof BookingForm) => ({
         id: `${id}-${name}`,
         'aria-invalid': fieldErrors[name] ? true : undefined,
@@ -453,26 +474,43 @@ export function BookingWizard({
 
     return (
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
-            <form onSubmit={submit} noValidate className="border-line bg-paper relative min-w-0 rounded-[2rem] border p-5 sm:p-10 lg:col-span-8">
-                <ol className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Booking steps">
-                    {STEPS.map((label, index) => (
-                        <li
-                            key={label}
-                            aria-current={index === step ? 'step' : undefined}
-                            className={cn('flex items-center gap-2', index === step ? 'text-ink font-semibold' : 'text-ink-soft')}
-                        >
-                            <span
-                                className={cn(
-                                    'flex size-6 items-center justify-center rounded-full text-xs',
-                                    index < step ? 'bg-teal text-white' : index === step ? 'bg-teal-deep text-white' : 'bg-linen',
-                                )}
+            <form
+                id={formId}
+                onSubmit={submit}
+                noValidate
+                className="border-line bg-paper relative min-w-0 rounded-[2rem] border p-5 sm:p-10 lg:col-span-8"
+            >
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                    <ol className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Booking steps">
+                        {STEPS.map((label, index) => (
+                            <li
+                                key={label}
+                                aria-current={index === step ? 'step' : undefined}
+                                className={cn('flex items-center gap-2', index === step ? 'text-ink font-semibold' : 'text-ink-soft')}
                             >
-                                {index < step ? <Check aria-hidden="true" className="size-3.5" /> : index + 1}
-                            </span>
-                            <span className={cn(index !== step && 'sr-only sm:not-sr-only')}>{label}</span>
-                        </li>
-                    ))}
-                </ol>
+                                <span
+                                    className={cn(
+                                        'flex size-6 items-center justify-center rounded-full text-xs',
+                                        index < step ? 'bg-teal text-white' : index === step ? 'bg-teal-deep text-white' : 'bg-linen',
+                                    )}
+                                >
+                                    {index < step ? <Check aria-hidden="true" className="size-3.5" /> : index + 1}
+                                </span>
+                                <span className={cn(index !== step && 'sr-only sm:not-sr-only')}>{label}</span>
+                            </li>
+                        ))}
+                    </ol>
+                    {contact.phone && (
+                        <a
+                            href={`tel:${contact.phone.replace(/\s+/g, '')}`}
+                            className="text-ink-soft hover:text-teal-deep inline-flex items-center gap-2 text-sm whitespace-nowrap"
+                        >
+                            <Phone aria-hidden="true" className="text-teal-deep size-4" />
+                            {content.guide.help_label && <span>{content.guide.help_label}</span>}
+                            <span className="text-ink font-semibold">{contact.phone}</span>
+                        </a>
+                    )}
+                </div>
 
                 <AnimatePresence mode="wait" initial={false}>
                     <m.div
@@ -486,6 +524,12 @@ export function BookingWizard({
                         <h2 ref={heading} tabIndex={-1} className="font-display text-ink scroll-mt-28 text-3xl focus:outline-none">
                             {HEADINGS[step]}
                         </h2>
+                        {stepNotes[step] && (
+                            <p className="text-ink-soft -mt-4 flex items-start gap-2 text-sm leading-relaxed">
+                                <ShieldCheck aria-hidden="true" className="text-teal-deep mt-0.5 size-4 shrink-0" />
+                                {stepNotes[step]}
+                            </p>
+                        )}
 
                         {step === 0 && (
                             <>
@@ -973,10 +1017,52 @@ export function BookingWizard({
             </form>
 
             <div className="lg:col-span-4">
-                <div className="lg:sticky lg:top-28">
+                <div ref={setSummaryNode} className="space-y-5 lg:sticky lg:top-28">
                     <BookingSummary form={{ ...data, frequency }} wizard={wizard} quote={quote} />
+                    {content.trust.visible && content.trust.items.length > 0 && (
+                        <aside className="border-line bg-paper rounded-[2rem] border p-6 sm:p-7">
+                            <h2 className="font-display text-ink text-xl leading-tight">{content.trust.title}</h2>
+                            <ul role="list" className="mt-4 space-y-3 text-sm">
+                                {content.trust.items.map((item) => (
+                                    <li key={item} className="text-ink flex items-start gap-3">
+                                        <span className="bg-mint text-teal-deep mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
+                                            <Check aria-hidden="true" className="size-3" strokeWidth={3} />
+                                        </span>
+                                        {item}
+                                    </li>
+                                ))}
+                            </ul>
+                        </aside>
+                    )}
                 </div>
             </div>
+
+            {/* Phones: the price and the next step stay in reach while the form scrolls (the summary sits below it). */}
+            {!summaryInView && (
+                <div className="border-line bg-paper/95 fixed inset-x-0 bottom-0 z-40 border-t px-4 py-3 shadow-[0_-12px_30px_-20px_rgba(15,59,53,0.45)] backdrop-blur lg:hidden">
+                    <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
+                        <div className="min-w-0" aria-hidden="true">
+                            {quote.price !== null ? (
+                                <p className="font-display text-ink text-2xl leading-none tabular-nums">{money(quote.price)}</p>
+                            ) : (
+                                <p className="text-ink text-sm font-semibold">Your clean</p>
+                            )}
+                            <p className="text-ink-soft mt-1 truncate text-xs">
+                                {[quote.booked ? duration(quote.booked) : null, `Step ${step + 1} of ${STEPS.length}`].filter(Boolean).join(' · ')}
+                            </p>
+                        </div>
+                        <button
+                            type="submit"
+                            form={formId}
+                            disabled={processing}
+                            className="bg-teal-deep hover:bg-teal-night focus-visible:outline-teal inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-70"
+                        >
+                            {processing && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+                            {step < STEPS.length - 1 ? 'Continue' : wizard.autoConfirm ? 'Book now' : 'Request booking'}
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

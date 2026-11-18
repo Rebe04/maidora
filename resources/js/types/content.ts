@@ -205,6 +205,9 @@ export interface BookContent {
     success: { pending_title: string; pending_body: string; confirmed_title: string; confirmed_body: string };
     unavailable: { title: string; body: string };
     review: { note: string };
+    /** A line under each step's heading (empty: none) and the label before the phone number. */
+    guide: { where_note: string; home_note: string; when_note: string; details_note: string; help_label: string };
+    trust: { visible: boolean; title: string; items: string[] };
 }
 
 /** Home sections another page reuses, with the images they show (`PublicPages::sharedBlocks()`). */

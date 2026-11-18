@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Content;
 
+use App\Content\BookPage;
 use App\Content\HomePage;
 use App\Models\Asset;
 use App\Models\Page;
@@ -155,6 +156,25 @@ class SiteVisibilityTest extends TestCase
         });
         $this->seed(ClientLogoSeeder::class);
         $this->assertSame(['Own client'], array_column(Page::home()->content['clients']['logos'], 'name'));
+    }
+
+    public function test_the_booking_page_carries_step_notes_and_a_hideable_trust_panel(): void
+    {
+        Settings::set(['bookings.enabled' => true]);
+
+        $this->get('/book')->assertInertia(fn (Assert $page) => $page
+            ->where('content.guide.where_note', 'See your price before giving any personal details.')
+            ->where('content.guide.help_label', 'Need help? Call')
+            ->where('content.trust.visible', true)
+            ->count('content.trust.items', 5));
+
+        $content = BookPage::hydrate(Page::forKey('book')->content);
+        $content['trust']['visible'] = false;
+        $content['guide']['where_note'] = '';
+        $this->actingAs($this->editor())->post('/admin/pages/book/publish', ['content' => $content])->assertSessionHasNoErrors();
+
+        $this->get('/book')->assertInertia(fn (Assert $page) => $page->where('content.trust.visible', false)->where('content.guide.where_note', ''));
+        $this->actingAs($this->editor())->get('/admin/pages/book')->assertInertia(fn (Assert $page) => $page->where('hideable', ['trust']));
     }
 
     public function test_the_office_address_reaches_the_site_and_its_schema(): void

@@ -4,8 +4,9 @@ namespace App\Content;
 
 /**
  * Book online (/book): the booking wizard's words. The steps themselves (where, home,
- * when, details, review) are fixed; the owner edits the heading, the thank-you texts and
- * what visitors see when their suburb isn't covered. Only reachable while online booking
+ * when, details, review) are fixed; the owner edits the heading, the thank-you texts,
+ * what visitors see when their suburb isn't covered, a reassuring line per step and the
+ * trust panel beside the price. Only reachable while online booking
  * is switched on. Mirrored by `BookContent` in `resources/js/types/content.ts` and
  * `page-fields/book.ts`.
  */
@@ -16,6 +17,9 @@ class BookPage extends PageSchema
     public const TITLE = 'Book online';
 
     public const PATH = '/book';
+
+    /** The trust panel beside the wizard can be switched off. */
+    public const HIDEABLE = ['trust'];
 
     public const SEO_DEFAULTS = [
         'title' => 'Book a Clean Online | Maidora Cleaning Services Adelaide',
@@ -44,6 +48,26 @@ class BookPage extends PageSchema
             'review' => [
                 'note' => 'Nothing is charged now: you pay your cleaner on the day. Your price is fixed for the hours you book.',
             ],
+            // One reassuring line under each step's heading, and the help line beside the steps.
+            'guide' => [
+                'where_note' => 'See your price before giving any personal details.',
+                'home_note' => 'Your price updates as you choose. Nothing is charged online.',
+                'when_note' => 'Pick an arrival time that suits you. You can move or cancel it later from your confirmation email.',
+                'details_note' => 'We only use your details for this booking. Your address and access notes are shared with our team only.',
+                'help_label' => 'Need help? Call',
+            ],
+            // Beside the wizard, under the price.
+            'trust' => [
+                'visible' => true,
+                'title' => 'Why Adelaide households book with Maidora',
+                'items' => [
+                    'Fully trained and vetted cleaners',
+                    'Fully insured for your peace of mind',
+                    'Over 10 years of cleaning experience',
+                    'No lock-in contracts',
+                    'Pay your cleaner on the day: nothing is charged online',
+                ],
+            ],
         ];
     }
 
@@ -66,6 +90,17 @@ class BookPage extends PageSchema
             'content.unavailable.body' => $text(250),
 
             'content.review.note' => $text(300),
+
+            'content.guide.where_note' => ['nullable', 'string', 'max:160'],
+            'content.guide.home_note' => ['nullable', 'string', 'max:160'],
+            'content.guide.when_note' => ['nullable', 'string', 'max:160'],
+            'content.guide.details_note' => ['nullable', 'string', 'max:160'],
+            'content.guide.help_label' => ['nullable', 'string', 'max:40'],
+
+            'content.trust.visible' => ['required', 'boolean'],
+            'content.trust.title' => $text(80),
+            'content.trust.items' => $draft ? ['nullable', 'array', 'max:6'] : ['required', 'array', 'min:1', 'max:6'],
+            'content.trust.items.*' => $text(90),
         ];
     }
 }
