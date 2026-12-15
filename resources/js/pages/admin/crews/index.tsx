@@ -34,6 +34,9 @@ interface CrewRow {
     name: string;
     color: string;
     members: string | null;
+    /** A solo cleaner's contact details, for the owner's reference. */
+    phone: string | null;
+    address: string | null;
     is_active: boolean;
     /** A cleaner who works alone: shown as the person, with at most one account (theirs). */
     solo: boolean;
@@ -66,6 +69,8 @@ type CrewForm = {
     color: string;
     members: string;
     email: string;
+    phone: string;
+    address: string;
     is_active: boolean;
     days: Record<number, DayState>;
 };
@@ -116,6 +121,8 @@ function CrewDialog({
         color: row?.color ?? colors[0],
         members: row?.members ?? '',
         email: '',
+        phone: row?.phone ?? '',
+        address: row?.address ?? '',
         is_active: row?.is_active ?? true,
         days: Object.fromEntries(
             WEEKDAYS.map(({ day }) => {
@@ -158,7 +165,7 @@ function CrewDialog({
         transform((form) => ({
             name: form.name,
             color: form.color,
-            ...(solo ? { solo: true, email: form.email } : { members: form.members }),
+            ...(solo ? { solo: true, email: form.email, phone: form.phone, address: form.address } : { members: form.members }),
             is_active: form.is_active,
             hours: WEEKDAYS.filter(({ day }) => form.days[day].on).map(({ day }) => ({
                 weekday: day,
@@ -211,6 +218,29 @@ function CrewDialog({
                                     placeholder="ana@example.com"
                                 />
                             </Field>
+                        )}
+                        {solo && (
+                            <>
+                                <Field id="crew-phone" label="Phone" error={errors.phone} hint="Optional, for your reference.">
+                                    <Input
+                                        id="crew-phone"
+                                        type="tel"
+                                        value={data.phone}
+                                        onChange={(event) => setData('phone', event.target.value)}
+                                        placeholder="0412 345 678"
+                                        maxLength={40}
+                                    />
+                                </Field>
+                                <Field id="crew-address" label="Address" error={errors.address} hint="Optional, for your reference." wide>
+                                    <Input
+                                        id="crew-address"
+                                        value={data.address}
+                                        onChange={(event) => setData('address', event.target.value)}
+                                        placeholder="12 Smith St, Prospect SA 5082"
+                                        maxLength={200}
+                                    />
+                                </Field>
+                            </>
                         )}
                         {!solo && (
                             <Field id="crew-members" label="Who’s in it" error={errors.members} hint="Optional, for your reference.">
@@ -687,6 +717,15 @@ export default function CrewsIndex({ crews, timeOff, colors }: CrewsProps) {
                                                 )}
                                             </h2>
                                             {crew.members && <p className="text-ink-soft mt-0.5 text-sm break-words">{crew.members}</p>}
+                                            {crew.solo && crew.phone && (
+                                                <a
+                                                    href={`tel:${crew.phone.replace(/[^\d+]/g, '')}`}
+                                                    className="text-teal-deep mt-0.5 block text-sm hover:underline"
+                                                >
+                                                    {crew.phone}
+                                                </a>
+                                            )}
+                                            {crew.solo && crew.address && <p className="text-ink-soft mt-0.5 text-sm break-words">{crew.address}</p>}
                                         </div>
                                         <Button
                                             type="button"

@@ -18,7 +18,7 @@ class Crew extends Model
     /** Calendar colours the admin offers (keys of the brand palette in the admin's CSS). */
     public const COLORS = ['teal', 'amber', 'rose', 'sky', 'violet', 'lime', 'orange', 'slate'];
 
-    protected $fillable = ['name', 'color', 'members', 'is_active', 'solo', 'sort_order'];
+    protected $fillable = ['name', 'color', 'members', 'phone', 'address', 'is_active', 'solo', 'sort_order'];
 
     protected function casts(): array
     {

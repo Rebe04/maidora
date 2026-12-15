@@ -6,6 +6,7 @@ use App\Enums\ApplicationStatus;
 use App\Mail\ApplicationReceivedConfirmation;
 use App\Mail\JobApplicationReceived;
 use App\Models\JobApplication;
+use App\Models\Page;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -56,12 +57,31 @@ class CareersPageTest extends TestCase
     {
         $this->get('/careers')
             ->assertOk()
-            ->assertSee('<title inertia>Cleaning Jobs in Adelaide | Careers at Maidora</title>', false)
+            ->assertSee('<title inertia>Cleaning Jobs in Adelaide | Join Our Team at Maidora</title>', false)
             ->assertInertia(fn (Assert $page) => $page
                 ->component('careers')
                 ->has('content.why.items', 4)
                 ->has('content.requirements.items', 5)
                 ->where('content.hero.image', null));
+    }
+
+    public function test_the_rename_updates_old_default_wording_but_not_the_owners_own(): void
+    {
+        $careers = Page::forKey('careers');
+        $careers->update([
+            'title' => 'Careers',
+            'seo_title' => 'Cleaning Jobs in Adelaide | Careers at Maidora',
+            'content' => array_replace_recursive($careers->content, ['hero' => ['eyebrow' => 'Careers']]),
+        ]);
+        $about = Page::forKey('about');
+        $about->update(['content' => array_replace_recursive($about->content, ['links' => ['careers_cta' => 'Work with us']])]);
+
+        $migration = require database_path('migrations/2026_12_14_000002_rename_careers_to_join_our_team.php');
+        $migration->up();
+
+        $careers->refresh();
+        $this->assertSame(['Join Our Team', 'Cleaning Jobs in Adelaide | Join Our Team at Maidora', 'Join Our Team'], [$careers->content['hero']['eyebrow'], $careers->seo_title, $careers->title]);
+        $this->assertSame('Work with us', $about->refresh()->content['links']['careers_cta']);
     }
 
     public function test_an_application_with_a_cv_is_saved_privately_and_emailed(): void

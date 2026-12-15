@@ -27,7 +27,9 @@ class CrewRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:60'],
             'color' => ['required', Rule::in(Crew::COLORS)],
-            ...($this->solo() ? ['email' => ['nullable', 'email', 'max:150']] : ['members' => ['nullable', 'string', 'max:200']]),
+            ...($this->solo()
+                ? ['email' => ['nullable', 'email', 'max:150'], 'phone' => ['nullable', 'string', 'max:40'], 'address' => ['nullable', 'string', 'max:200']]
+                : ['members' => ['nullable', 'string', 'max:200']]),
             'is_active' => ['required', 'boolean'],
             'hours' => ['present', 'array', 'max:7'],
             'hours.*' => ['array:weekday,start,end'],
@@ -72,10 +74,10 @@ class CrewRequest extends FormRequest
         return $crew instanceof Crew ? $crew->solo : $this->boolean('solo');
     }
 
-    /** @return array{name: string, color: string, members?: ?string, is_active: bool} */
+    /** @return array{name: string, color: string, members?: ?string, phone?: ?string, address?: ?string, is_active: bool} */
     public function crewData(): array
     {
-        return $this->safe()->only(['name', 'color', 'members', 'is_active']);
+        return $this->safe()->only(['name', 'color', 'members', 'phone', 'address', 'is_active']);
     }
 
     /** The cleaner's email, for a solo cleaner given one. */

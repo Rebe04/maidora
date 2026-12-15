@@ -1,7 +1,7 @@
 <x-mail.layout
     title="New job application"
     :preheader="$application->name.' from '.$application->suburb"
-    :intro="$application->name.' applied on the Careers page.'"
+    :intro="$application->name.' applied on the Join Our Team page.'"
     :action-url="$adminUrl"
     action-label="Open in Maidora admin"
 >

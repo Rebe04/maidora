@@ -1,11 +1,11 @@
 import { area, eyebrow, image, list, text, type PageSectionConfig } from './types';
 
-/** The Careers page editor's sections. Mirrors `App\Content\CareersPage::rules()`. */
+/** The Join Our Team page editor's sections. Mirrors `App\Content\CareersPage::rules()`. */
 export const CAREERS_SECTIONS: PageSectionConfig[] = [
     {
         key: 'hero',
         label: 'Hero',
-        description: 'The top of the Careers page.',
+        description: 'The top of the Join Our Team page.',
         fields: [
             text('eyebrow', 'Small heading', 40),
             text('title', 'Headline', 80),

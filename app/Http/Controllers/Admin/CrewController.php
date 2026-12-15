@@ -33,6 +33,8 @@ class CrewController extends Controller
                 'name' => $crew->name,
                 'color' => $crew->color,
                 'members' => $crew->members,
+                'phone' => $crew->phone,
+                'address' => $crew->address,
                 'is_active' => $crew->is_active,
                 'solo' => $crew->solo,
                 'hours' => $crew->hours->map(fn (CrewHour $hour) => [

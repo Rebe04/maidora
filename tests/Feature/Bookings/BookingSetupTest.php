@@ -187,6 +187,32 @@ class BookingSetupTest extends TestCase
         $this->assertSame(0, Crew::query()->count());
     }
 
+    public function test_a_solo_cleaner_keeps_an_optional_phone_and_address(): void
+    {
+        $owner = $this->owner();
+        $solo = fn (array $overrides = []) => $this->crewPayload(['name' => 'Ana Smith', 'members' => null, 'solo' => true, ...$overrides]);
+
+        $this->actingAs($owner)->post('/admin/crews', $solo(['phone' => '0412 345 678', 'address' => '12 Smith St, Prospect SA 5082']))->assertSessionHasNoErrors();
+        $crew = Crew::query()->sole();
+        $this->assertSame(['0412 345 678', '12 Smith St, Prospect SA 5082'], [$crew->phone, $crew->address]);
+
+        $this->actingAs($owner)->get('/admin/crews')->assertInertia(fn (Assert $page) => $page
+            ->where('crews.0.phone', '0412 345 678')
+            ->where('crews.0.address', '12 Smith St, Prospect SA 5082'));
+
+        // Both are optional: clearing them saves nothing.
+        $this->actingAs($owner)->put("/admin/crews/{$crew->id}", $solo(['phone' => '', 'address' => '']))->assertSessionHasNoErrors();
+        $this->assertSame([null, null], [$crew->refresh()->phone, $crew->address]);
+
+        $this->actingAs($owner)->put("/admin/crews/{$crew->id}", $solo(['phone' => str_repeat('1', 41), 'address' => str_repeat('a', 201)]))
+            ->assertSessionHasErrors(['phone', 'address']);
+
+        // A team has no contact details of its own.
+        $this->actingAs($owner)->post('/admin/crews', $this->crewPayload(['phone' => '0412 345 678', 'address' => 'Somewhere']))->assertSessionHasNoErrors();
+        $team = Crew::query()->where('solo', false)->sole();
+        $this->assertSame([null, null], [$team->phone, $team->address]);
+    }
+
     public function test_a_team_with_upcoming_bookings_cannot_be_deleted(): void
     {
         $crew = Crew::factory()->working()->create();

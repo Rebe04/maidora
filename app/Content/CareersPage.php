@@ -5,7 +5,7 @@ namespace App\Content;
 use App\Rules\AssetHasAltText;
 
 /**
- * Careers (/careers): why work with Maidora, what the role needs and a
+ * Join Our Team (/careers): why work with Maidora, what the role needs and a
  * stepped application form with an availability grid and an optional CV.
  * Mirrored by `CareersContent` in `resources/js/types/content.ts` and
  * `page-fields/careers.ts`.
@@ -14,14 +14,14 @@ class CareersPage extends PageSchema
 {
     public const KEY = 'careers';
 
-    public const TITLE = 'Careers';
+    public const TITLE = 'Join Our Team';
 
     public const CAN_HIDE = true;
 
     public const PATH = '/careers';
 
     public const SEO_DEFAULTS = [
-        'title' => 'Cleaning Jobs in Adelaide | Careers at Maidora',
+        'title' => 'Cleaning Jobs in Adelaide | Join Our Team at Maidora',
         'description' => 'Join Maidora Cleaning Services: flexible house-cleaning work across Adelaide with a team that values care, reliability and respect.',
     ];
 
@@ -31,7 +31,7 @@ class CareersPage extends PageSchema
     {
         return [
             'hero' => [
-                'eyebrow' => 'Careers',
+                'eyebrow' => 'Join Our Team',
                 'title' => 'Join a Team That',
                 'title_emphasis' => 'Cleans With Care',
                 'intro' => 'We’re looking for reliable, detail-minded people to help Adelaide households feel at home. Flexible hours, steady local work and a team that has your back.',

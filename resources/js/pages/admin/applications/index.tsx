@@ -29,7 +29,7 @@ export default function ApplicationsIndex({ filters, counts, statuses, applicati
                 <PageHeader
                     eyebrow="Inbox"
                     title="Job applications"
-                    description="People who applied on the Careers page. Applications and CVs are deleted automatically when the retention period ends."
+                    description="People who applied on the Join Our Team page. Applications and CVs are deleted automatically when the retention period ends."
                 />
 
                 <div className="mt-8 flex flex-col gap-4">
@@ -43,7 +43,7 @@ export default function ApplicationsIndex({ filters, counts, statuses, applicati
                 </div>
 
                 {counts.all === 0 ? (
-                    <EmptyInbox title="No applications yet">Applications from the Careers page will appear here.</EmptyInbox>
+                    <EmptyInbox title="No applications yet">Applications from the Join Our Team page will appear here.</EmptyInbox>
                 ) : applications.data.length === 0 ? (
                     <EmptyInbox title="No applications match">Try another status or clear the search.</EmptyInbox>
                 ) : (

@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
-import { type Service } from '@/types/site';
+import { type Contact, type Service } from '@/types/site';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, Phone, X } from 'lucide-react';
 import { AnimatePresence, m, useMotionValueEvent, useScroll } from 'motion/react';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useOnlineBooking } from './booking/links';
@@ -9,7 +9,7 @@ import { EASE_OUT, fadeUp, SPRING, stagger } from './motion';
 import { selectQuoteService, withQuoteService } from './quote-events';
 import { SERVICE_ICONS } from './service-icons';
 import { SiteImage } from './site-image';
-import { ABOUT_LINKS, BLOG, isCurrent, pathOf, PRICES, SERVICES_INDEX, type NavLink } from './site-nav';
+import { ABOUT_LINKS, BLOG, isCurrent, JOIN, pathOf, PRICES, SERVICES_INDEX, type NavLink } from './site-nav';
 import { useLenis } from './smooth-scroll';
 import { MaidoraLogo, SectionLink, SiteButton } from './ui';
 import { useIsShown } from './use-site-navigation';
@@ -174,7 +174,7 @@ function AboutPanel({ url, links, onNavigate }: { url: string; links: NavLink[];
     );
 }
 
-export function SiteHeader({ services, quoteHref }: { services: Service[]; quoteHref: string }) {
+export function SiteHeader({ services, quoteHref, contact }: { services: Service[]; quoteHref: string; contact: Contact }) {
     const [scrolled, setScrolled] = useState(false);
     const [open, setOpen] = useState(false);
     const booking = useOnlineBooking();
@@ -192,6 +192,10 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
     const hasServices = services.length > 0;
     const servicesCurrent = isCurrent(url, SERVICES_INDEX.href) || services.some((service) => isCurrent(url, service.path));
     const pricesCurrent = isCurrent(url, PRICES.href);
+    const joinCurrent = isCurrent(url, JOIN.href);
+    // The business phone (Business details), to tap and call: none when the owner hasn't set one.
+    const phone = contact.phone;
+    const dial = phone ? `tel:${phone.replace(/\s+/g, '')}` : null;
     const shown = useIsShown();
     const aboutLinks = ABOUT_LINKS.filter((link) => shown(link.href));
     const aboutCurrent = aboutLinks.some((link) => isCurrent(url, link.href));
@@ -322,6 +326,13 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                 scrolled || open || menu ? 'border-line/80 bg-linen/90 backdrop-blur-md' : 'bg-linen border-transparent',
             )}
         >
+            {/* Phones: the bar has no room for it, so the number gets a slim strip above (one tap to call). */}
+            {phone && dial && (
+                <a href={dial} className="bg-teal-deep flex h-8 items-center justify-center gap-2 text-sm font-semibold text-white sm:hidden">
+                    <Phone aria-hidden="true" className="size-3.5" />
+                    Call us on {phone}
+                </a>
+            )}
             <m.div
                 initial={false}
                 animate={{ height: compact ? 68 : 80 }}
@@ -399,6 +410,20 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                                 </AnimatePresence>
                             </li>
                         )}
+                        {shown(JOIN.href) && (
+                            <li className="relative">
+                                {pill('join')}
+                                <Link
+                                    href={JOIN.href}
+                                    aria-current={joinCurrent ? 'page' : undefined}
+                                    onMouseEnter={() => setHovered('join')}
+                                    onFocus={() => setHovered('join')}
+                                    className={cn(navItemClass, 'whitespace-nowrap', joinCurrent && 'text-ink')}
+                                >
+                                    {JOIN.label}
+                                </Link>
+                            </li>
+                        )}
                         {shown(BLOG.href) && (
                             <li className="relative">
                                 {pill('blog')}
@@ -417,6 +442,27 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                 </nav>
 
                 <div className="flex items-center gap-2">
+                    {phone && dial && (
+                        <>
+                            {/* Wide screens: the number itself. */}
+                            <a
+                                href={dial}
+                                className="text-ink hover:text-teal-deep mr-2 hidden items-center gap-2 text-sm font-semibold whitespace-nowrap transition-colors xl:inline-flex"
+                            >
+                                <Phone aria-hidden="true" className="text-teal-deep size-4" />
+                                {phone}
+                            </a>
+                            {/* Tablets and small laptops: a round call button, like the menu button. */}
+                            <a
+                                href={dial}
+                                aria-label={`Call us on ${phone}`}
+                                title={phone}
+                                className="border-ink/15 text-ink hover:border-ink/35 hidden size-11 shrink-0 items-center justify-center rounded-full border transition-colors sm:inline-flex xl:hidden"
+                            >
+                                <Phone aria-hidden="true" className="size-[1.1rem]" />
+                            </a>
+                        </>
+                    )}
                     {booking.enabled && quoteHref !== '/book' && (
                         <SiteButton href="/book" inertia variant="secondary" arrow={false} className="hidden h-11 px-5 text-sm xl:inline-flex">
                             Book online
@@ -473,7 +519,11 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -12 }}
                         transition={{ duration: 0.35, ease: EASE_OUT }}
-                        className="border-line/80 bg-linen h-[calc(100dvh-5rem)] overflow-y-auto border-t lg:hidden"
+                        className={cn(
+                            'border-line/80 bg-linen overflow-y-auto border-t lg:hidden',
+                            // Below the bar (5rem) and, on phones, the call strip (2rem).
+                            phone ? 'h-[calc(100dvh-7rem)] sm:h-[calc(100dvh-5rem)]' : 'h-[calc(100dvh-5rem)]',
+                        )}
                     >
                         <m.nav
                             aria-label="Mobile"
@@ -515,7 +565,7 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                                 </>
                             )}
                             <ul className="mt-4">
-                                {[SERVICES_INDEX, PRICES, ...ABOUT_LINKS, BLOG]
+                                {[SERVICES_INDEX, PRICES, ...ABOUT_LINKS, JOIN, BLOG]
                                     .filter((link) => shown(link.href))
                                     .map((link) => (
                                         <m.li key={link.href} variants={fadeUp}>
@@ -544,6 +594,15 @@ export function SiteHeader({ services, quoteHref }: { services: Service[]; quote
                                     <SiteButton href="/book" inertia variant="secondary" className="mt-3 w-full" onClick={() => setOpen(false)}>
                                         Book online
                                     </SiteButton>
+                                )}
+                                {phone && dial && (
+                                    <a
+                                        href={dial}
+                                        className="text-ink hover:text-teal-deep mt-6 hidden items-center justify-center gap-2 font-semibold sm:flex"
+                                    >
+                                        <Phone aria-hidden="true" className="text-teal-deep size-4" />
+                                        Call us on {phone}
+                                    </a>
                                 )}
                             </m.div>
                         </m.nav>
