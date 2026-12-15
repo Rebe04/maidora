@@ -370,7 +370,7 @@ export default function Dashboard({ stats, bookings, trend, pipeline, recent }: 
                     <StatCard
                         label="New job applications"
                         value={stats.newApplications}
-                        hint="From the Careers page"
+                        hint="From the Join Our Team page"
                         href={route('admin.applications.index', { status: 'new' })}
                     />
                     <StatCard

@@ -95,13 +95,13 @@ export const ABOUT_SECTIONS: PageSectionConfig[] = [
     },
     {
         key: 'links',
-        label: 'Careers & Contact',
+        label: 'Join Our Team & Contact',
         description: 'The two cards at the end of the page.',
         anchor: 'about-links',
         fields: [
-            text('careers_title', 'Careers title', 60),
-            area('careers_body', 'Careers text', 200),
-            text('careers_cta', 'Careers button', 40),
+            text('careers_title', 'Join Our Team title', 60),
+            area('careers_body', 'Join Our Team text', 200),
+            text('careers_cta', 'Join Our Team button', 40),
             text('contact_title', 'Contact title', 60),
             area('contact_body', 'Contact text', 200),
             text('contact_cta', 'Contact button', 40),

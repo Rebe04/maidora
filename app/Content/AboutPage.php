@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * About Us (/about): the story, values, how Maidora works, a photo marquee
- * (E18), service areas and links on to Careers and Contact. Mirrored by
+ * (E18), service areas and links on to Join Our Team and Contact. Mirrored by
  * `AboutContent` in `resources/js/types/content.ts` and `page-fields/about.ts`.
  */
 class AboutPage extends PageSchema
@@ -87,7 +87,7 @@ class AboutPage extends PageSchema
             'links' => [
                 'careers_title' => 'Join Our Team',
                 'careers_body' => 'Reliable, detail-minded and kind? We’d love to hear from you.',
-                'careers_cta' => 'See Careers',
+                'careers_cta' => 'Apply to Join',
                 'contact_title' => 'Get in Touch',
                 'contact_body' => 'A question that isn’t about a quote? Send us a message.',
                 'contact_cta' => 'Contact Us',

@@ -59,7 +59,7 @@ export default function SiteLayout({ children, services, contact, quoteOnPage = 
                     >
                         Skip to content
                     </a>
-                    <SiteHeader services={services} quoteHref={quoteHref} />
+                    <SiteHeader services={services} quoteHref={quoteHref} contact={contact} />
                     <SiteNotice />
                     <main id="main">{children}</main>
                     <SiteFooter services={services} contact={contact} quoteHref={quoteHref} />

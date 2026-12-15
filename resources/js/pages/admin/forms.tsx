@@ -179,7 +179,7 @@ export default function FormSettings({ forms, fallbackRecipient, retentionOption
                         {common('message')}
                     </FormSection>
 
-                    <FormSection title={FORM_NAMES.application.title} description="The application form on the Careers page.">
+                    <FormSection title={FORM_NAMES.application.title} description="The application form on the Join Our Team page.">
                         {common('application')}
                         <Field
                             id="application-retention"
@@ -213,7 +213,7 @@ export default function FormSettings({ forms, fallbackRecipient, retentionOption
                                             </strong>{' '}
                                         </>
                                     )}
-                                    The Careers page says how long applications are kept: update its text in Pages to match.
+                                    The Join Our Team page says how long applications are kept: update its text in Pages to match.
                                 </span>
                             </p>
                         )}
