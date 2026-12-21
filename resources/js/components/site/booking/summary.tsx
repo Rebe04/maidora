@@ -1,5 +1,5 @@
 import { duration, money } from '@/components/site/format';
-import { type BookingForm, type BookingWizardData, longDay, type WizardQuote } from './types';
+import { type BookingForm, type BookingWizardData, daysLabel, startLabel, type WizardQuote } from './types';
 
 /** What's been chosen so far, with the price (announced politely when it changes). */
 export function BookingSummary({ form, wizard, quote }: { form: BookingForm; wizard: BookingWizardData; quote: WizardQuote }) {
@@ -14,8 +14,9 @@ export function BookingSummary({ form, wizard, quote }: { form: BookingForm; wiz
         ['Home', `${form.bedrooms} bed · ${form.bathrooms} bath`],
         ['Hours', quote.booked ? duration(quote.booked) : null],
         ['Extras', extras.length ? extras.map((extra) => extra.name).join(', ') : null],
-        ['Day', form.date ? longDay(form.date) : null],
+        ['Days', form.days.length ? daysLabel(form.days) : null],
         ['Arrival', window?.label ?? null],
+        ['Start', startLabel(form)],
         ['Suburb', form.suburb || null],
     ];
 

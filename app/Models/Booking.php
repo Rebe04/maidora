@@ -34,11 +34,13 @@ class Booking extends Model
         'price_estimate', 'price_final', 'booking_fee', 'duration_minutes', 'customer_notes', 'source', 'needs_attention',
         'attention_reason', 'edited_individually', 'confirmed_at', 'completed_at', 'cancelled_at', 'cancelled_by',
         'cancel_reason', 'reminder_sent_at', 'source_url', 'utm',
+        'preferred_days', 'preferred_window', 'preferred_date', 'visits_per_week',
     ];
 
     protected $attributes = [
         'status' => 'pending',
         'frequency' => 'once',
+        'visits_per_week' => 1,
     ];
 
     protected function casts(): array
@@ -63,7 +65,17 @@ class Booking extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            // What the customer asked for on the website (`["any"]` or ISO weekdays); null for the office's bookings.
+            'preferred_days' => 'array',
+            'preferred_date' => 'immutable_date',
+            'visits_per_week' => 'integer',
         ];
+    }
+
+    /** A website request: its time is a placeholder until the office agrees one with the customer and confirms it. */
+    public function isRequest(): bool
+    {
+        return $this->preferred_days !== null && $this->status === BookingStatus::Pending;
     }
 
     protected static function booted(): void

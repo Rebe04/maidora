@@ -23,17 +23,16 @@ export interface BookingWizardData {
     bathrooms: string[];
     frequencies: { value: string; label: string }[];
     windows: { key: string; label: string }[];
-    autoConfirm: boolean;
+    /** The weekdays customers can choose (ISO, 1 = Monday), besides "Any day". */
+    days: number[];
+    /** The first and last days a customer can ask to start on. */
+    firstDay: string;
+    lastDay: string;
     terms: string;
 }
 
-/** `GET /book/availability`, as the wizard reads it: for a month, the free arrival windows per day. */
-export interface BookingAvailability {
-    /** First and last bookable days. */
-    first: string;
-    last: string;
-    days: Record<string, string[]> | null;
-}
+/** "Any day", or a weekday (ISO, 1 = Monday). */
+export type PreferredDay = 'any' | number;
 
 /** Everything the wizard sends (`StoreBookingRequest`). */
 export type BookingForm = {
@@ -45,8 +44,12 @@ export type BookingForm = {
     /** The hours booked, in minutes; null books the time suggested for the home. */
     minutes: number | null;
     extras: number[];
-    date: string;
+    /** The days that suit them: `['any']`, or weekdays. */
+    days: PreferredDay[];
     window_key: string;
+    /** As soon as possible, or from `start_date`. */
+    start: 'asap' | 'date';
+    start_date: string;
     name: string;
     email: string;
     phone: string;
@@ -94,3 +97,19 @@ const dayFormat = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'nume
 
 /** "Tuesday 3 November" for a "2026-11-03" day. */
 export const longDay = (date: string) => dayFormat.format(new Date(`${date}T00:00:00Z`));
+
+export const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** "Any day", or "Mon, Wed": the days that suit the customer, in words. */
+export const daysLabel = (days: PreferredDay[]) =>
+    days.includes('any')
+        ? 'Any day'
+        : days
+              .filter((day): day is number => typeof day === 'number')
+              .sort((a, b) => a - b)
+              .map((day) => WEEKDAY_NAMES[day - 1])
+              .join(', ');
+
+/** "As soon as possible", or "From Tuesday 3 November". */
+export const startLabel = (form: Pick<BookingForm, 'start' | 'start_date'>) =>
+    form.start === 'date' ? (form.start_date ? `From ${longDay(form.start_date)}` : null) : 'As soon as possible';

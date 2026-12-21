@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Bookings\BookingQuote;
+use App\Bookings\Preferences;
 use App\Content\PriceEstimator;
 use App\Enums\BookingFrequency;
 use App\Http\Requests\Concerns\SingleLineInput;
@@ -12,7 +13,7 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** A booking made on the website (`/book`). Its time is checked again when it's placed. */
+/** A booking request made on the website (`/book`): the clean, the customer and when they would like it. */
 class StoreBookingRequest extends FormRequest
 {
     use SingleLineInput;
@@ -46,8 +47,16 @@ class StoreBookingRequest extends FormRequest
             'minutes' => BookingQuote::minutesRules($this->input('service_id')),
             'extras' => ['array', 'max:20'],
             'extras.*' => ['integer', 'distinct', Rule::exists('price_extras', 'id')->where('is_published', true)],
-            'date' => ['required', 'date_format:Y-m-d'],
+            // The days that suit them: "any", or weekdays the business offers (ISO, 1 = Monday).
+            'days' => ['required', 'array', 'min:1', 'max:8'],
+            'days.*' => ['distinct', Rule::in([Preferences::ANY_DAY, ...Settings::bookings()['days']])],
             'window_key' => ['required', 'string', Rule::in(array_column(Settings::bookings()['windows'], 'key'))],
+            // As soon as possible, or from a day of their choosing.
+            'start' => ['required', Rule::in(['asap', 'date'])],
+            'start_date' => [
+                'exclude_unless:start,date', 'required', 'date_format:Y-m-d',
+                'after_or_equal:'.Preferences::firstDay()->toDateString(), 'before_or_equal:'.Preferences::lastDay()->toDateString(),
+            ],
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150'],
             'phone' => ['required', 'string', 'max:30'],
@@ -72,6 +81,13 @@ class StoreBookingRequest extends FormRequest
         return [
             'service_id.exists' => 'That service can’t be booked online. Request a quote instead.',
             'window_key.in' => 'Choose an arrival time.',
+            'window_key.required' => 'Choose an arrival time.',
+            'days.required' => 'Choose the days that suit you, or “Any day”.',
+            'days.*.in' => 'Choose from the days shown.',
+            'start.required' => 'Tell us when you’d like to start.',
+            'start_date.required' => 'Choose the day you’d like to start.',
+            'start_date.after_or_equal' => 'Choose a later day: we need a little notice.',
+            'start_date.before_or_equal' => 'Choose an earlier day, or call us to book further ahead.',
             'minutes.multiple_of' => 'Choose the hours in half-hour steps.',
             'minutes.max' => 'For more than '.(PriceEstimator::MAX_MINUTES / 60).' hours, request a quote and we’ll plan it with you.',
             'postcode.regex' => 'Enter your four-digit postcode.',

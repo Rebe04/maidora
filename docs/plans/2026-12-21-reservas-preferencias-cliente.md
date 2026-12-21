@@ -65,39 +65,51 @@ Cada fase se puede subir sola. Rama sugerida: `client-changes/booking-preference
 ### B2. Paso "When" con preferencias, sin disponibilidad (≈8–10 h)
 
 Backend:
-- [ ] Migración: `preferred_days`, `preferred_window`, `preferred_date` y `visits_per_week` en `bookings`, con casts en `Booking`.
-- [ ] Ajuste `bookings.days` (días ofrecidos, por defecto 1–6) en `Settings::bookings()` y en la página de ajustes. Se quita el interruptor auto-confirm.
-- [ ] `StoreBookingRequest`:
+- [x] Migración: `preferred_days`, `preferred_window`, `preferred_date` y `visits_per_week` en `bookings`, con casts en `Booking`.
+- [x] Ajuste `bookings.days` (días ofrecidos, por defecto 1–6) en `Settings::bookings()` y en la página de ajustes. Se quita el interruptor auto-confirm.
+- [x] `StoreBookingRequest`:
   - fuera `date`;
   - `days` es un array, `["any"]` o días ofrecidos sin repetir;
   - `window_key` sigue igual;
   - `start` es `asap` o `date`;
   - `start_date` es obligatorio si `start=date`, `Y-m-d`, entre el primer día con aviso y `horizon_days`;
   - `visits_per_week` (B3).
-- [ ] `BookingDraft`: agregar las preferencias.
-- [ ] `BookingPlacer::request(BookingDraft)`: calcula el día provisional (el primer día preferido ≥ inicio), crea la reserva sin equipo a la hora de inicio de la franja, la deja *pending* con el *attention reason* de solicitud online y registra el evento `created`.
-- [ ] `BookingController::store`:
+- [x] `BookingDraft`: agregar las preferencias.
+- [x] `BookingPlacer::request(BookingDraft)`: calcula el día provisional (el primer día preferido ≥ inicio), crea la reserva sin equipo a la hora de inicio de la franja, la deja *pending* con el *attention reason* de solicitud online y registra el evento `created`.
+- [x] `BookingController::store`:
   - usa `request()`;
   - ya no captura `SlotTaken`;
   - deja siempre el estado *pending*;
   - mantiene los límites por IP y por email.
-- [ ] Borrar `BookingController::availability`, su ruta y sus tests.
-- [ ] `PublicPages::bookingWizard()`: enviar `days` (los ofrecidos), `first` (el primer día que se puede pedir) y `last`. Quitar `autoConfirm`.
+- [x] Borrar `BookingController::availability`, su ruta y sus tests.
+- [x] `PublicPages::bookingWizard()`: enviar `days` (los ofrecidos), `first` (el primer día que se puede pedir) y `last`. Quitar `autoConfirm`.
 
 Frontend (`components/site/booking/wizard.tsx`, `types.ts`, `calendar-picker.tsx`):
-- [ ] Paso 3, con el título "When suits you?", en este orden:
+- [x] Paso 3, con el título "When suits you?", en este orden:
   - "Which days suit you best?", con chips de selección múltiple (Any day, Mon… Sat);
   - "Arrival time", con las 3 franjas como tarjetas, todas habilitadas;
   - "When would you like your clean to start?", con dos opciones: "As soon as possible" y "Choose a date". La segunda despliega el calendario.
-- [ ] `CalendarPicker`: un modo sin disponibilidad, con todos los días del rango elegibles, sin puntos ni "loading".
-- [ ] Quitar el fetch de disponibilidad y su estado (`known`, `range`, `month`, `refresh`, etc.).
-- [ ] Borrador en `sessionStorage`: guardar `days`, `start` y `start_date`. Si la fecha guardada ya pasó, se descarta.
-- [ ] Validación del paso: al menos un día, una franja y, si eligió fecha, una fecha.
-- [ ] `FIELD_STEP` con los campos nuevos.
-- [ ] Resumen lateral (`summary.tsx`): mostrar "Mon, Wed · 8–11 am · Starting as soon as possible" en lugar de la fecha.
-- [ ] Tests: crear la solicitud con "any" y con días, con ASAP y con fecha; el día provisional calculado; y los errores (sin días, fecha fuera de rango, día no ofrecido).
+- [x] `CalendarPicker`: un modo sin disponibilidad, con todos los días del rango elegibles, sin puntos ni "loading".
+- [x] Quitar el fetch de disponibilidad y su estado (`known`, `range`, `month`, `refresh`, etc.).
+- [x] Borrador en `sessionStorage`: guardar `days`, `start` y `start_date`. Si la fecha guardada ya pasó, se descarta.
+- [x] Validación del paso: al menos un día, una franja y, si eligió fecha, una fecha.
+- [x] `FIELD_STEP` con los campos nuevos.
+- [x] Resumen lateral (`summary.tsx`): mostrar "Mon, Wed · 8–11 am · Starting as soon as possible" en lugar de la fecha.
+- [x] Tests: crear la solicitud con "any" y con días, con ASAP y con fecha; el día provisional calculado; y los errores (sin días, fecha fuera de rango, día no ofrecido).
 
 **Listo cuando:** se puede reservar sin que se pida ni se calcule disponibilidad; la reserva aparece pendiente y sin asignar en el admin, el día preferido.
+
+**Hecho (2026-12-21):**
+- Migración `2026_12_21_000002_add_preferences_to_bookings`.
+- `App\Bookings\Preferences` calcula el día provisional y arma las columnas. `BookingPlacer::request()` crea la solicitud sin equipo y marcada (`REQUEST_REASON`). `Booking::isRequest()` dice si es una solicitud pendiente.
+- `bookings.days` reemplaza a `bookings.auto_confirm` en los ajustes. La ruta `/book/availability` ya no existe.
+- `CalendarPicker` acepta `open`: todos los días del rango se pueden elegir y no hay puntos.
+- Tests:
+  - `BookingPublicTest` reescrito (16);
+  - `BookingSetupTest` tiene uno nuevo para los días;
+  - suite completa: 435 en verde.
+- Probado en el navegador: elegir los días, la franja y la fecha en el desplegable, y enviar. La reserva quedó pendiente, sin equipo y marcada, el jueves 24 a las 2 pm.
+- En la base local quedó la solicitud de prueba MD-DRPZM (qa-request@maidora.test).
 
 ### B3. Días por semana con "Weekly" (≈3–4 h)
 
@@ -119,6 +131,9 @@ Frontend (`components/site/booking/wizard.tsx`, `types.ts`, `calendar-picker.tsx
 
   No mostrar la fecha provisional. Sin .ics hasta que se confirme.
 - [ ] Mensaje final del asistente: siempre los textos de "pendiente". Revisar que el texto por defecto de Pages → Book diga que se los llamará para acordar el día.
+- [ ] Textos por defecto de Pages → Book que ya no son ciertos. Cambiarlos también en el contenido guardado si siguen siendo los de fábrica, como en la migración de "Join Our Team":
+  - `success.pending_body` dice "The time you chose is held for you meanwhile";
+  - `guide.when_note` dice "Pick an arrival time… You can move or cancel it later from your confirmation email".
 - [ ] Link del cliente (`ManageBookingController` y `booking-manage.tsx`): mientras está pendiente, mostrar las preferencias, ocultar "move" y dejar "cancel". El reschedule del backend rechaza las solicitudes pendientes.
 - [ ] Admin, ficha de la reserva (`admin/bookings/show.tsx`):
   - una tarjeta "Customer's preferences" con días, franja, inicio y limpiezas por semana;

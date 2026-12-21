@@ -33,7 +33,6 @@ Route::post('careers', [JobApplicationController::class, 'store'])->middleware('
 // Online booking: 404 while the owner has it switched off.
 Route::middleware(EnsureBookingsEnabled::class)->group(function () {
     Route::get('book', [PageController::class, 'book'])->name('book');
-    Route::get('book/availability', [BookingController::class, 'availability'])->middleware('throttle:60,1')->name('book.availability');
     Route::post('book', [BookingController::class, 'store'])->middleware('throttle:5,1')->name('book.store');
 });
 

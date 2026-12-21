@@ -3,6 +3,7 @@
 namespace App\Content;
 
 use App\Bookings\BookingQuote;
+use App\Bookings\Preferences;
 use App\Enums\BookingFrequency;
 use App\Models\Category;
 use App\Models\PriceExtra;
@@ -178,7 +179,10 @@ class PublicPages
             'bathrooms' => PriceEstimator::BATHROOMS,
             'frequencies' => array_map(fn (BookingFrequency $frequency) => ['value' => $frequency->value, 'label' => $frequency->label()], BookingFrequency::cases()),
             'windows' => array_map(fn (array $window) => ['key' => $window['key'], 'label' => $window['label']], $settings['windows']),
-            'autoConfirm' => $settings['auto_confirm'],
+            // The weekdays customers can choose, and the days they can ask to start on.
+            'days' => $settings['days'],
+            'firstDay' => Preferences::firstDay()->toDateString(),
+            'lastDay' => Preferences::lastDay()->toDateString(),
             'terms' => $settings['terms'],
         ];
     }
