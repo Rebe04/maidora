@@ -22,6 +22,7 @@ use Tests\TestCase;
 class BookingManageTest extends TestCase
 {
     use RefreshDatabase;
+    use WithTwoHourWindows;
 
     private Crew $crew;
 
@@ -31,6 +32,7 @@ class BookingManageTest extends TestCase
 
         // Monday 2 November 2026, 8 am. Cut-off: 48 hours.
         $this->travelTo(CarbonImmutable::parse('2026-11-02 08:00'));
+        $this->useTwoHourWindows();
         Mail::fake();
         $this->withoutMiddleware(ThrottleRequests::class);
         Settings::set(['bookings.recipients' => ['bookings@example.com'], 'business.phone' => '08 8000 0000']);

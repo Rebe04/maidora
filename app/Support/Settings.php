@@ -162,11 +162,11 @@ class Settings
         return CarbonImmutable::today()->addDays(self::forms()['quote']['lead_days']);
     }
 
-    /** The arrival windows offered until the owner sets their own. */
+    /** The arrival windows offered until the owner sets their own (the client's three, 2026-12-21). */
     public const DEFAULT_BOOKING_WINDOWS = [
-        ['key' => 'morning', 'label' => '8–10 am', 'start' => '08:00', 'end' => '10:00'],
-        ['key' => 'midday', 'label' => '10 am–12 pm', 'start' => '10:00', 'end' => '12:00'],
-        ['key' => 'afternoon', 'label' => '12–2 pm', 'start' => '12:00', 'end' => '14:00'],
+        ['key' => 'morning', 'label' => '8–11 am', 'start' => '08:00', 'end' => '11:00'],
+        ['key' => 'midday', 'label' => '11 am–2 pm', 'start' => '11:00', 'end' => '14:00'],
+        ['key' => 'afternoon', 'label' => '2–5 pm', 'start' => '14:00', 'end' => '17:00'],
     ];
 
     /** The booking terms until the owner saves their own (the client's cancellation policy, Fase 7H). */

@@ -25,6 +25,7 @@ use Tests\TestCase;
 class AvailabilityTest extends TestCase
 {
     use RefreshDatabase;
+    use WithTwoHourWindows;
 
     private const TUESDAY = '2026-11-03';
 
@@ -34,6 +35,7 @@ class AvailabilityTest extends TestCase
 
         // Monday 2 November 2026, 8 am in Adelaide. Default notice: 24 hours, buffer: 30 minutes.
         $this->travelTo(CarbonImmutable::parse('2026-11-02 08:00'));
+        $this->useTwoHourWindows();
     }
 
     public function test_free_windows_follow_the_crews_working_hours(): void

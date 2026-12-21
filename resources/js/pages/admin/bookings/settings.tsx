@@ -254,7 +254,7 @@ export default function BookingSettings({ settings, fallbackRecipient, maxRecipi
                                                 id={`window-${index}-label`}
                                                 value={window.label}
                                                 maxLength={40}
-                                                placeholder="8–10 am"
+                                                placeholder="8–11 am"
                                                 onChange={(event) => setWindow(index, { label: event.target.value })}
                                                 required
                                             />

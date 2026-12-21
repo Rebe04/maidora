@@ -27,6 +27,7 @@ use Tests\TestCase;
 class BookingPublicTest extends TestCase
 {
     use RefreshDatabase;
+    use WithTwoHourWindows;
 
     private Service $service;
 
@@ -36,6 +37,7 @@ class BookingPublicTest extends TestCase
 
         // Monday 2 November 2026, 8 am: Tuesday 8 am is the first bookable time (24 hours' notice).
         $this->travelTo(CarbonImmutable::parse('2026-11-02 08:00'));
+        $this->useTwoHourWindows();
         Mail::fake();
         // The per-minute route limits are Laravel's; these tests send more than five in a row.
         $this->withoutMiddleware(ThrottleRequests::class);

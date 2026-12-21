@@ -66,7 +66,7 @@ class UpdateBookingSettingsRequest extends FormRequest
         return [
             'windows.max' => 'Offer up to '.self::MAX_WINDOWS.' arrival windows.',
             'windows.min' => 'Offer at least one arrival window.',
-            'windows.*.label.required' => 'Give every window a name, e.g. “8–10 am”.',
+            'windows.*.label.required' => 'Give every window a name, e.g. “8–11 am”.',
             'windows.*.start.regex' => 'Use a time on the quarter hour, like 08:00 or 08:30.',
             'windows.*.end.regex' => 'Use a time on the quarter hour, like 10:00 or 10:30.',
             'recipients.max' => 'Add up to '.self::MAX_RECIPIENTS.' addresses.',

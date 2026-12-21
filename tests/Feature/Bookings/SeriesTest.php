@@ -22,6 +22,7 @@ use Tests\TestCase;
 class SeriesTest extends TestCase
 {
     use RefreshDatabase;
+    use WithTwoHourWindows;
 
     private Crew $ana;
 
@@ -31,6 +32,7 @@ class SeriesTest extends TestCase
 
         // Monday 2 November 2026: visits are planned 8 weeks ahead, up to Monday 28 December.
         $this->travelTo(CarbonImmutable::parse('2026-11-02 08:00'));
+        $this->useTwoHourWindows();
         $this->ana = Crew::factory()->working()->create(['name' => 'Team Ana', 'sort_order' => 0]);
     }
 
