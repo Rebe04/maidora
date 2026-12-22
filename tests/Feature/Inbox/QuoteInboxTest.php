@@ -29,10 +29,11 @@ class QuoteInboxTest extends TestCase
     public function test_the_list_filters_by_status_service_assignee_and_search(): void
     {
         $editor = $this->editor();
-        QuoteRequest::factory()->create(['name' => 'Ana Smith', 'suburb' => 'Norwood', 'status' => QuoteStatus::Contacted, 'assigned_to' => $editor->id]);
-        QuoteRequest::factory()->create(['name' => 'Ben Jones', 'suburb' => 'Glenelg', 'service' => 'regular-cleaning']);
-        QuoteRequest::factory()->create(['name' => '100% Clean_Co', 'suburb' => 'Unley']);
+        QuoteRequest::factory()->create(['name' => 'Ana Smith', 'email' => 'ana@example.com', 'suburb' => 'Norwood', 'status' => QuoteStatus::Contacted, 'assigned_to' => $editor->id]);
+        QuoteRequest::factory()->create(['name' => 'Ben Jones', 'email' => 'ben@example.com', 'suburb' => 'Glenelg', 'service' => 'regular-cleaning']);
+        QuoteRequest::factory()->create(['name' => '100% Clean_Co', 'email' => 'clean@example.com', 'suburb' => 'Unley']);
 
+        // Fixed emails: search also matches email, and a random one could contain "glen".
         $names = fn (string $query) => collect($this->actingAs($editor)->get("/admin/quotes?view=list&{$query}")->viewData('page')['props']['quotes']['data'])->pluck('name')->all();
 
         $this->assertSame(['Ana Smith'], $names('status=contacted'));
