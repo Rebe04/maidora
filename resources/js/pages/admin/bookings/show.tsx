@@ -16,7 +16,7 @@ import { type BreadcrumbItem } from '@/types';
 import { type BookingDetail, type BookingWindow, type CrewRef } from '@/types/bookings';
 import { type Note, type Option } from '@/types/inbox';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Clock, ExternalLink, KeyRound, LoaderCircle, MoveRight, Repeat, TriangleAlert } from 'lucide-react';
+import { CalendarPlus, Clock, ExternalLink, KeyRound, LoaderCircle, MoveRight, Repeat, TriangleAlert } from 'lucide-react';
 import { type FormEventHandler, useEffect, useState } from 'react';
 
 interface BookingShowProps {
@@ -223,6 +223,82 @@ function MoveDialog({
     );
 }
 
+/**
+ * Another day of the week for a weekly clean the customer wants more than once a week: the same
+ * clean as a booking of its own, pending, without the booking fee. Confirming it plans its weekly visits.
+ */
+function AddDayDialog({
+    booking,
+    crews,
+    windows,
+    onClose,
+}: {
+    booking: BookingDetail;
+    crews: CrewRef[];
+    windows: BookingWindow[];
+    onClose: () => void;
+}) {
+    const { data, setData, post, processing, errors, transform, clearErrors } = useForm({
+        date: '',
+        mode: 'exact' as 'window' | 'exact',
+        window_key: windows.find((window) => window.label === booking.windowLabel)?.key ?? windows[0]?.key ?? '',
+        start_time: clockOf(booking.startsAt),
+        crew_id: booking.crew ? String(booking.crew.id) : '',
+        override: false as boolean,
+    });
+    const fieldErrors = errors as Partial<Record<string, string>>;
+    // As in MoveDialog: a clash shown for one time mustn't be overridden for another.
+    useEffect(() => clearErrors('conflicts' as keyof typeof data), [data.date, data.mode, data.window_key, data.start_time, data.crew_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const send = (override: boolean) => {
+        transform((form) => ({ ...form, override, crew_id: form.crew_id === '' ? null : Number(form.crew_id) }));
+        post(route('admin.bookings.another-day', booking.id), { preserveScroll: true, onSuccess: onClose });
+    };
+
+    const submit: FormEventHandler = (event) => {
+        event.preventDefault();
+        send(false);
+    };
+
+    return (
+        <Dialog open onOpenChange={(value) => !value && onClose()}>
+            <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle className="font-display text-2xl">Add another weekly day</DialogTitle>
+                    <DialogDescription>
+                        The same clean on another day of the week, as a booking of its own ({formatMinutes(booking.durationMinutes)}, no booking fee).
+                        It starts as pending: confirm it to email the customer and plan its weekly visits.
+                    </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={submit} className="space-y-5">
+                    <SchedulePicker
+                        job={{
+                            serviceId: booking.serviceId,
+                            bedrooms: booking.bedrooms,
+                            bathrooms: booking.bathrooms,
+                            frequency: booking.frequency,
+                            extras: booking.extras.map((extra) => extra.id),
+                            length: booking.durationMinutes,
+                        }}
+                        value={data}
+                        onChange={(value) => setData((current) => ({ ...current, ...value }))}
+                        windows={windows}
+                        crews={crews}
+                        errors={fieldErrors}
+                    />
+                    <ConflictNotice conflicts={fieldErrors.conflicts} onOverride={() => send(true)} action="Add anyway" processing={processing} />
+                    <div className="flex justify-end">
+                        <Button type="submit" disabled={processing || !data.date} className="rounded-full px-6">
+                            {processing && <LoaderCircle className="animate-spin" />}
+                            Add this day
+                        </Button>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 /** The hours booked: the price and the planned length follow (mounted when opened, so it starts from the booking as saved). */
 function HoursDialog({ booking, onClose }: { booking: BookingDetail; onClose: () => void }) {
     const booked = booking.durationMinutes - booking.extras.reduce((sum, extra) => sum + extra.minutes, 0);
@@ -385,6 +461,7 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
     const [moving, setMoving] = useState(false);
     const [changingHours, setChangingHours] = useState(false);
     const [changingSeries, setChangingSeries] = useState(false);
+    const [addingDay, setAddingDay] = useState(false);
     const [frequency, setFrequency] = useState('weekly');
     const price = useForm({ price_final: dollars(booking.priceFinal) });
     // Completing (or another tab) can set the final price: show what's saved.
@@ -442,7 +519,9 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
                         </p>
                         <h1 className="font-display text-ink mt-2 text-3xl break-words sm:text-4xl">{booking.customerName}</h1>
                         <p className="text-ink mt-1">
-                            {formatDayOf(booking.startsAt)} · arriving {booking.windowLabel}
+                            {booking.isRequest
+                                ? 'Website request · day and time not agreed yet'
+                                : `${formatDayOf(booking.startsAt)} · arriving ${booking.windowLabel}`}
                         </p>
                     </div>
                     <StatusBadge status={booking.status} label={booking.statusLabel} className="px-3 py-1.5 text-sm" />
@@ -486,6 +565,48 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
                 )}
 
                 <div className="mt-6 flex flex-col gap-6">
+                    {booking.preferences && (
+                        <Panel
+                            title="Customer’s preferences"
+                            actions={
+                                booking.canAddDay && (
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setAddingDay(true)} className="rounded-full">
+                                        <CalendarPlus />
+                                        Add another weekly day
+                                    </Button>
+                                )
+                            }
+                        >
+                            <DetailList items={booking.preferences.map(({ label, value }) => [label, value])} />
+                            {booking.visitsPerWeek > 1 && (
+                                <div className="bg-linen text-ink mt-4 rounded-2xl p-4 text-sm">
+                                    <p className="font-semibold">Wants {booking.visitsPerWeek} cleans a week.</p>
+                                    <p className="text-ink-soft mt-1">
+                                        This booking is one of them. Add each other day as its own booking: confirming each one plans its weekly
+                                        visits.
+                                    </p>
+                                    {booking.addedDays.length > 0 && (
+                                        <p className="mt-2">
+                                            Added:{' '}
+                                            {booking.addedDays.map((day, index) => (
+                                                <span key={day.id}>
+                                                    {index > 0 && ', '}
+                                                    <Link
+                                                        href={route('admin.bookings.show', day.id)}
+                                                        className="text-teal-deep font-semibold hover:underline"
+                                                    >
+                                                        {day.reference}
+                                                    </Link>
+                                                </span>
+                                            ))}{' '}
+                                            ({booking.addedDays.length + 1} of {booking.visitsPerWeek})
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                        </Panel>
+                    )}
+
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                         <Panel
                             title="When"
@@ -500,7 +621,12 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
                         >
                             <DetailList
                                 items={[
-                                    ['Day', formatDayOf(booking.startsAt)],
+                                    [
+                                        'Day',
+                                        booking.isRequest
+                                            ? `Not agreed yet (waiting on ${formatDayOf(booking.startsAt)})`
+                                            : formatDayOf(booking.startsAt),
+                                    ],
                                     ['Arrival window', booking.windowLabel],
                                     [
                                         'Planned',
@@ -775,6 +901,7 @@ export default function BookingShow({ booking, notes, next, crews, windows }: Bo
             {completing && <CompleteDialog booking={booking} onClose={() => setCompleting(false)} />}
             {changingHours && <HoursDialog booking={booking} onClose={() => setChangingHours(false)} />}
             {moving && <MoveDialog booking={booking} crews={activeCrews} windows={windows} onClose={() => setMoving(false)} />}
+            {addingDay && <AddDayDialog booking={booking} crews={activeCrews} windows={windows} onClose={() => setAddingDay(false)} />}
             {changingSeries && <SeriesDialog booking={booking} crews={activeCrews} onClose={() => setChangingSeries(false)} />}
         </AppLayout>
     );

@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import laravel from 'laravel-vite-plugin';
 import {
     defineConfig
@@ -22,7 +22,7 @@ export default defineConfig({
     resolve: {
         alias: {
             // Ziggy ships with the Composer package; the SSR bundle imports `route()` from it.
-            'ziggy-js': resolve(__dirname, 'vendor/tightenco/ziggy'),
+            'ziggy-js': fileURLToPath(new URL('./vendor/tightenco/ziggy', import.meta.url)),
         },
     },
 });

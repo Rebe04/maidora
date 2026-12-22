@@ -29,6 +29,7 @@ use Tests\TestCase;
 class BookingAdminTest extends TestCase
 {
     use RefreshDatabase;
+    use WithTwoHourWindows;
 
     private Service $service;
 
@@ -38,6 +39,7 @@ class BookingAdminTest extends TestCase
 
         // Monday 2 November 2026, 8 am.
         $this->travelTo(CarbonImmutable::parse('2026-11-02 08:00'));
+        $this->useTwoHourWindows();
         $this->service = Service::factory()->create([
             'title' => 'Regular Domestic Cleaning', 'is_bookable' => true,
             'hourly_rate' => 4000, 'min_minutes' => 120, 'booking_fee' => 2500,

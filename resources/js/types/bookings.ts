@@ -28,6 +28,8 @@ export interface BookingRow {
     statusLabel: string;
     needsAttention: boolean;
     attentionReason: string | null;
+    /** A website request not arranged yet: its day and time are only a placeholder. */
+    isRequest: boolean;
     /** Cents: the final price, or the price booked. */
     price: number | null;
     priceIsFinal: boolean;
@@ -63,6 +65,13 @@ export interface BookingDetail extends BookingRow {
     cancelledBy: string | null;
     series: { id: number; frequency: string; status: string } | null;
     quoteId: number | null;
+    /** What the customer asked for on the website (null for the office's bookings). */
+    preferences: { label: string; value: string }[] | null;
+    visitsPerWeek: number;
+    /** A weekly clean wanted more than once a week: another day can be added. */
+    canAddDay: boolean;
+    /** The other days of the week already added for it. */
+    addedDays: { id: number; reference: string }[];
     history: { id: number; text: string; at: string }[];
 }
 

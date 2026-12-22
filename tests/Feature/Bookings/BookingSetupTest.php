@@ -30,7 +30,7 @@ class BookingSetupTest extends TestCase
     {
         return array_merge([
             'enabled' => false,
-            'auto_confirm' => false,
+            'days' => [5, 1, 3],
             'windows' => [
                 ['key' => 'morning', 'label' => '8–10 am', 'start' => '08:00', 'end' => '10:00'],
                 ['key' => null, 'label' => 'Late morning', 'start' => '10:30', 'end' => '12:00'],
@@ -95,9 +95,25 @@ class BookingSetupTest extends TestCase
         ], $settings['windows']);
         $this->assertSame(48, $settings['lead_hours']);
         $this->assertSame(15, $settings['buffer_minutes']);
+        // The days customers can choose, in order.
+        $this->assertSame([1, 3, 5], $settings['days']);
         $this->assertSame(['owner@example.com', 'Office@Example.com'], $settings['recipients']);
         $this->assertSame(['owner@example.com', 'Office@Example.com'], Settings::bookingRecipients());
         $this->assertSame('https://g.page/r/maidora', $settings['review_url']);
+    }
+
+    public function test_the_days_customers_can_choose_need_at_least_one_real_weekday(): void
+    {
+        $owner = $this->owner();
+
+        $this->assertSame(Settings::DEFAULT_BOOKING_DAYS, Settings::bookings()['days']);
+        $this->actingAs($owner)->put('/admin/bookings/settings', $this->settingsPayload(['days' => []]))->assertSessionHasErrors('days');
+        $this->actingAs($owner)->put('/admin/bookings/settings', $this->settingsPayload(['days' => [0, 8]]))->assertSessionHasErrors(['days.0', 'days.1']);
+        $this->actingAs($owner)->put('/admin/bookings/settings', $this->settingsPayload(['days' => [2, 2]]))->assertSessionHasErrors('days.0');
+
+        // Anything malformed saved some other way falls back to Monday to Saturday.
+        Settings::set(['bookings.days' => 'weekdays']);
+        $this->assertSame([1, 2, 3, 4, 5, 6], Settings::bookings()['days']);
     }
 
     public function test_an_empty_recipients_box_saves_as_no_addresses(): void

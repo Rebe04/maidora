@@ -2,7 +2,7 @@
 
 namespace App\Mail\Bookings;
 
-/** The customer asked for a time; the team confirms it soon. */
+/** The customer asked for a time, or sent a website request; the team confirms it soon. */
 class BookingRequested extends CustomerBookingMail
 {
     protected function subjectLine(): string
@@ -17,6 +17,8 @@ class BookingRequested extends CustomerBookingMail
 
     protected function introText(): string
     {
-        return 'We’ll check our teams’ schedule and confirm your booking soon. Nothing is charged until the clean is done.';
+        return $this->booking->hasPlaceholderTime()
+            ? 'We’ll call you soon to agree the day, the time and your cleaner, then confirm your booking by email. Nothing is charged until the clean is done.'
+            : 'We’ll check our teams’ schedule and confirm your booking soon. Nothing is charged until the clean is done.';
     }
 }

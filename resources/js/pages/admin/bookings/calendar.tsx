@@ -23,6 +23,8 @@ interface CalendarBooking {
     status: string;
     statusLabel: string;
     needsAttention: boolean;
+    /** A website request not arranged yet: its time is a placeholder. */
+    isRequest: boolean;
 }
 
 interface CalendarCrew {
@@ -138,7 +140,13 @@ function BookingChip({
                 }}
             >
                 <span className="flex items-center gap-1 font-semibold">
-                    {booking.needsAttention && <TriangleAlert aria-label="Needs attention" className="size-3 shrink-0 text-amber-700" />}
+                    {booking.isRequest ? (
+                        <span className="shrink-0 rounded bg-amber-200 px-1 text-[10px] leading-4 font-bold tracking-wide text-amber-950 uppercase">
+                            Request
+                        </span>
+                    ) : (
+                        booking.needsAttention && <TriangleAlert aria-label="Needs attention" className="size-3 shrink-0 text-amber-700" />
+                    )}
                     <span className="truncate">
                         {formatClock(clockOf(booking.startsAt))} {booking.customerName}
                     </span>
@@ -146,7 +154,7 @@ function BookingChip({
                 {!compact && (
                     <span className="block truncate opacity-75">
                         {booking.suburb}
-                        {booking.status === 'pending' ? ' · pending' : ''}
+                        {!booking.isRequest && booking.status === 'pending' ? ' · pending' : ''}
                     </span>
                 )}
             </Link>

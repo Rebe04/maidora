@@ -64,6 +64,8 @@ class BookingEvent extends Model
             'price' => ($data['price'] ?? null) === null ? 'Final price cleared'.$byWho : 'Final price set to $'.number_format($data['price'] / 100, 2).$byWho,
             'hours' => 'Booked for '.self::length((int) ($data['minutes'] ?? 0)).(($data['price'] ?? null) === null ? '' : ' at $'.number_format($data['price'] / 100, 2)).$byWho,
             'email' => 'Email sent: '.($data['kind'] ?? 'update'),
+            'day_added' => 'Another day of the week added: '.($data['reference'] ?? 'a new booking').$byWho,
+            'day_of' => 'Another day of the week for '.($data['reference'] ?? 'a weekly clean').$byWho,
             'started' => 'Clean started'.$byWho,
             'finished' => 'Clean finished'.$byWho,
             default => ucfirst(str_replace('_', ' ', $this->type)),

@@ -7,28 +7,54 @@ import { cn } from '@/lib/utils';
 import { type BookContent } from '@/types/content';
 import { type Contact, type ServiceAreaOption } from '@/types/site';
 import { Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Check, LoaderCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, LoaderCircle, Phone, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEventHandler, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEventHandler, type ReactNode } from 'react';
 import { CalendarPicker } from './calendar-picker';
 import { BookingSummary } from './summary';
-import { longDay, quoteFor, type BookingAvailability, type BookingForm, type BookingWizardData } from './types';
+import {
+    longDay,
+    MAX_VISITS_PER_WEEK,
+    quoteFor,
+    visitsPerWeek,
+    WEEKDAY_NAMES,
+    type BookingForm,
+    type BookingWizardData,
+    type PreferredDay,
+} from './types';
 
 const STEPS = ['Where', 'Your home', 'When', 'Your details', 'Review'] as const;
 
-const HEADINGS = ['Where and what', 'Tell us about your home', 'Choose a day and time', 'Your details', 'Check and book'];
+const HEADINGS = ['Where and what', 'Tell us about your home', 'When suits you?', 'Your details', 'Check and book'];
+
+/** The look of a pill-shaped choice (`Choices`, the days). */
+const pill = (selected: boolean) =>
+    cn(
+        'peer-focus-visible:ring-teal flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2',
+        selected ? 'border-teal-deep bg-teal-deep text-white' : 'border-line bg-paper text-ink hover:border-teal/60',
+    );
+
+/** The look of a card-shaped choice (arrival windows, how to start). */
+const card = (selected: boolean) =>
+    cn(
+        'peer-focus-visible:ring-teal flex min-h-14 cursor-pointer items-center justify-center rounded-2xl border px-4 py-3 text-center text-sm font-semibold transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2',
+        selected ? 'border-teal-deep bg-teal-deep text-white' : 'border-line text-ink hover:border-teal/60',
+    );
 
 /** Which step shows each field, so a server error takes the visitor back to it. */
 const FIELD_STEP: Record<string, number> = {
     suburb: 0,
     service_id: 0,
     frequency: 0,
+    visits_per_week: 0,
     bedrooms: 1,
     bathrooms: 1,
     minutes: 1,
     extras: 1,
-    date: 2,
+    days: 2,
     window_key: 2,
+    start: 2,
+    start_date: 2,
     name: 3,
     email: 3,
     phone: 3,
@@ -49,12 +75,15 @@ const DRAFTED = [
     'suburb',
     'service_id',
     'frequency',
+    'visits_per_week',
     'bedrooms',
     'bathrooms',
     'minutes',
     'extras',
-    'date',
+    'days',
     'window_key',
+    'start',
+    'start_date',
     'name',
     'email',
     'phone',
@@ -97,16 +126,7 @@ function Choices({
                             onChange={() => onChange(option.value)}
                             className="peer sr-only"
                         />
-                        <span
-                            className={cn(
-                                'peer-focus-visible:ring-teal flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2',
-                                value === option.value
-                                    ? 'border-teal-deep bg-teal-deep text-white'
-                                    : 'border-line bg-paper text-ink hover:border-teal/60',
-                            )}
-                        >
-                            {option.label}
-                        </span>
+                        <span className={pill(value === option.value)}>{option.label}</span>
                     </label>
                 ))}
             </div>
@@ -146,10 +166,9 @@ export function BookingWizard({
     const [step, setStep] = useState(0);
     const [unserviced, setUnserviced] = useState(false);
     const [stepError, setStepError] = useState<string | null>(null);
-    // The first and last bookable days, from the server.
-    const [range, setRange] = useState<Pick<BookingAvailability, 'first' | 'last'> | null>(null);
-    const [month, setMonth] = useState<string | null>(null);
-    const [loadingDays, setLoadingDays] = useState(false);
+    // The month the start calendar shows, and whether it's open (it drops down under "Choose a date").
+    const [month, setMonth] = useState(wizard.firstDay.slice(0, 7));
+    const [calendarOpen, setCalendarOpen] = useState(false);
     const [done, setDone] = useState<string | null>(null);
     const [previewNote, setPreviewNote] = useState(false);
     // Set when the visitor moves between steps: the new heading takes focus once it has animated in.
@@ -178,12 +197,15 @@ export function BookingWizard({
         suburb: '',
         service_id: wizard.services[0]?.id ?? null,
         frequency: 'weekly',
+        visits_per_week: 1,
         bedrooms: '3',
         bathrooms: '2',
         minutes: null,
         extras: [],
-        date: '',
+        days: [],
         window_key: '',
+        start: 'asap',
+        start_date: '',
         name: '',
         email: '',
         phone: '',
@@ -199,11 +221,12 @@ export function BookingWizard({
     });
     const service = wizard.services.find((option) => option.id === data.service_id);
     const frequency = service?.asksFrequency ? data.frequency : 'once';
+    // Cleans a week: more than one only for a weekly clean.
+    const visits = visitsPerWeek(data, frequency);
     // Looked up on the page, so hours, rooms and extras change the price at once.
     const quote = quoteFor(service, data, frequency, wizard.extras);
     const suggested = service?.suggested[`${data.bedrooms}|${data.bathrooms}`];
     const fieldErrors = errors as Partial<Record<string, string>>;
-    const choosingDay = step >= 2;
 
     // The draft from this tab's last visit, then choices carried in the link (`?service=…`).
     useEffect(() => {
@@ -227,8 +250,6 @@ export function BookingWizard({
             }).filter(([, value]) => value !== undefined),
         ) as Partial<BookingForm>;
         // Only what's still on offer comes back from a saved draft.
-        const now = new Date();
-        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const kept: Partial<BookingForm> = Object.fromEntries(DRAFTED.filter((key) => key in draft).map((key) => [key, draft[key]]));
         if (!pick(String(kept.bedrooms ?? ''), wizard.bedrooms)) delete kept.bedrooms;
         if (!pick(String(kept.bathrooms ?? ''), wizard.bathrooms)) delete kept.bathrooms;
@@ -239,9 +260,14 @@ export function BookingWizard({
             )
         )
             delete kept.frequency;
-        if (typeof kept.date !== 'string' || kept.date < today || !wizard.windows.some((window) => window.key === kept.window_key)) {
-            delete kept.date;
-            delete kept.window_key;
+        if (!Number.isInteger(kept.visits_per_week) || kept.visits_per_week! < 1 || kept.visits_per_week! > MAX_VISITS_PER_WEEK)
+            delete kept.visits_per_week;
+        kept.days = Array.isArray(kept.days) ? kept.days.filter((day) => day === 'any' || wizard.days.includes(day)) : [];
+        if (!wizard.windows.some((window) => window.key === kept.window_key)) delete kept.window_key;
+        // A start day that has gone by (or is past how far ahead we take requests) is asked for again.
+        if (kept.start !== 'date' || typeof kept.start_date !== 'string' || kept.start_date < wizard.firstDay || kept.start_date > wizard.lastDay) {
+            delete kept.start;
+            delete kept.start_date;
         }
         const next: Partial<BookingForm> = {
             ...kept,
@@ -257,6 +283,7 @@ export function BookingWizard({
         if (typeof next.minutes !== 'number' || !chosen?.hours.includes(next.minutes)) next.minutes = null;
         next.extras = (next.extras ?? []).filter((extra) => wizard.extras.some((option) => option.id === extra));
         setData((current) => ({ ...current, ...next }));
+        if (next.start_date) setMonth(next.start_date.slice(0, 7));
         lastSuburb.current = typeof next.suburb === 'string' && next.suburb ? next.suburb : null;
         restored.current = true;
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -271,68 +298,6 @@ export function BookingWizard({
             // Private browsing: the draft just isn't kept.
         }
     }, [data, done]);
-
-    // The free times of each month seen, for this job (its length decides what's free): only fetched
-    // once the visitor is choosing a day, and again only when the length or the month changes.
-    const jobKey = `${data.service_id}|${quote.minutes}`;
-    const [known, setKnown] = useState<{ job: string; months: Record<string, Record<string, string[]>> }>({ job: '', months: {} });
-    const knownDays = known.job === jobKey ? known.months : {};
-    const [availabilityFailed, setAvailabilityFailed] = useState(false);
-    // Bumped to fetch again (after a failure, or when the chosen time was just taken).
-    const [refresh, setRefresh] = useState(0);
-    useEffect(() => {
-        if (!data.service_id || preview || !choosingDay) return;
-        const params = new URLSearchParams({
-            service_id: String(data.service_id),
-            bedrooms: data.bedrooms,
-            bathrooms: data.bathrooms,
-            frequency,
-            minutes: String(quote.booked),
-        });
-        data.extras.forEach((extra) => params.append('extras[]', String(extra)));
-        if (month) params.set('month', month);
-        const controller = new AbortController();
-        setLoadingDays(true);
-        setAvailabilityFailed(false);
-        const timer = window.setTimeout(() => {
-            fetch(`/book/availability?${params.toString()}`, { headers: { Accept: 'application/json' }, signal: controller.signal })
-                .then((response) =>
-                    response.ok ? (response.json() as Promise<BookingAvailability>) : Promise.reject(new Error(String(response.status))),
-                )
-                .then((result) => {
-                    setRange(result);
-                    const shown = month;
-                    if (result.days && shown)
-                        setKnown((current) => ({
-                            job: jobKey,
-                            months: { ...(current.job === jobKey ? current.months : {}), [shown]: result.days! },
-                        }));
-                    if (!month) setMonth(data.date && data.date >= result.first ? data.date.slice(0, 7) : result.first.slice(0, 7));
-                })
-                .catch(() => {
-                    if (!controller.signal.aborted) setAvailabilityFailed(true);
-                })
-                .finally(() => {
-                    if (!controller.signal.aborted) setLoadingDays(false);
-                });
-        }, 200);
-
-        return () => {
-            window.clearTimeout(timer);
-            controller.abort();
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [jobKey, choosingDay, month, preview, refresh]);
-
-    // A day or time that's no longer free (the job grew, or someone else took it) is cleared.
-    useEffect(() => {
-        const chosenMonth = knownDays[data.date.slice(0, 7)];
-        if (!data.date || !chosenMonth) return;
-        const free = chosenMonth[data.date] ?? [];
-        if (!free.length) setData((current) => ({ ...current, date: '', window_key: '' }));
-        else if (data.window_key && !free.includes(data.window_key)) setData('window_key', '');
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [known]);
 
     const update = <K extends keyof BookingForm>(key: K, value: BookingForm[K]) => {
         setData(key, value);
@@ -376,7 +341,12 @@ export function BookingWizard({
             lastSuburb.current = area.suburb;
             if (!data.service_id) return setStepError('Choose the clean you’d like.');
         }
-        if (step === 2 && (!data.date || !data.window_key)) return setStepError('Choose a day and an arrival time.');
+        if (step === 2) {
+            if (!data.days.length) return setStepError('Choose the days that suit you, or “Any day”.');
+            if (!data.days.includes('any') && data.days.length < visits) return setStepError(`Choose at least ${visits} days, or “Any day”.`);
+            if (!data.window_key) return setStepError('Choose an arrival time.');
+            if (data.start === 'date' && !data.start_date) return setStepError('Choose the day you’d like to start.');
+        }
         if (step === 3 && (['name', 'email', 'phone', 'line1', 'postcode'] as const).some((key) => data[key].trim() === '')) {
             return setStepError('Fill in your name, email, phone and address.');
         }
@@ -400,12 +370,6 @@ export function BookingWizard({
                 moved.current = true;
             },
             onError: (serverErrors) => {
-                // Someone else took that time: show the day's times as they are now.
-                if (serverErrors.window_key || serverErrors.date) {
-                    setData('window_key', '');
-                    setKnown({ job: '', months: {} });
-                    setRefresh((value) => value + 1);
-                }
                 const steps = Object.keys(serverErrors)
                     .map((key) => FIELD_STEP[key.split('.')[0]])
                     .filter((value) => value !== undefined);
@@ -415,9 +379,20 @@ export function BookingWizard({
         });
     };
 
-    const days = month ? (knownDays[month] ?? null) : null;
-    const freeWindows = data.date ? (knownDays[data.date.slice(0, 7)]?.[data.date] ?? []) : [];
-    const monthHasRoom = useMemo(() => (days ? Object.values(days).some((windows) => windows.length > 0) : true), [days]);
+    /** "Any day" stands alone; choosing a day of the week drops it. */
+    const toggleDay = (day: PreferredDay) => {
+        const chosen = data.days.includes(day);
+        update(
+            'days',
+            day === 'any'
+                ? chosen
+                    ? []
+                    : ['any']
+                : chosen
+                  ? data.days.filter((value) => value !== day)
+                  : [...data.days.filter((value) => value !== 'any'), day],
+        );
+    };
 
     if (wizard.services.length === 0) {
         return (
@@ -449,12 +424,10 @@ export function BookingWizard({
                     <Sparkle aria-hidden="true" className="size-6" />
                 </m.span>
                 <h2 ref={heading} tabIndex={-1} className="font-display text-ink mt-6 scroll-mt-28 text-3xl focus:outline-none sm:text-4xl">
-                    {wizard.autoConfirm ? content.success.confirmed_title : content.success.pending_title}
+                    {content.success.pending_title}
                 </h2>
                 {done && <p className="text-teal-deep mt-3 font-semibold">Booking {done}</p>}
-                <p className="text-ink-soft mt-3 max-w-xl leading-relaxed">
-                    {wizard.autoConfirm ? content.success.confirmed_body : content.success.pending_body}
-                </p>
+                <p className="text-ink-soft mt-3 max-w-xl leading-relaxed">{content.success.pending_body}</p>
                 <Link href="/" className="text-teal-deep mt-6 inline-flex font-semibold hover:underline">
                     Back to the home page
                 </Link>
@@ -605,7 +578,28 @@ export function BookingWizard({
                                         name={`${id}-frequency`}
                                         options={wizard.frequencies}
                                         value={data.frequency}
-                                        onChange={(value) => update('frequency', value)}
+                                        onChange={(value) => {
+                                            // Only a weekly clean happens more than once a week.
+                                            setData((current) => ({
+                                                ...current,
+                                                frequency: value,
+                                                visits_per_week: value === 'weekly' ? current.visits_per_week : 1,
+                                            }));
+                                            clearErrors('frequency', 'visits_per_week');
+                                            setStepError(null);
+                                        }}
+                                    />
+                                )}
+                                {frequency === 'weekly' && (
+                                    <Choices
+                                        legend="How many days per week should the clean occur?"
+                                        name={`${id}-visits`}
+                                        options={Array.from({ length: MAX_VISITS_PER_WEEK }, (_, index) => ({
+                                            value: String(index + 1),
+                                            label: String(index + 1),
+                                        }))}
+                                        value={String(visits)}
+                                        onChange={(value) => update('visits_per_week', Number(value))}
                                     />
                                 )}
                             </>
@@ -708,89 +702,121 @@ export function BookingWizard({
 
                         {step === 2 && (
                             <>
-                                <p id={`${id}-days`} className="text-ink-soft text-sm">
-                                    Days with a dot have free arrival times. You can use the arrow keys to move between days.
-                                </p>
-                                {availabilityFailed ? (
-                                    <p role="alert" className="bg-linen text-ink rounded-2xl p-4 text-sm">
-                                        We couldn’t load the free times.{' '}
-                                        <button
-                                            type="button"
-                                            onClick={() => setRefresh((value) => value + 1)}
-                                            className="text-teal-deep cursor-pointer font-semibold hover:underline"
-                                        >
-                                            Try again
-                                        </button>
-                                        {contact.phone && ` or call us on ${contact.phone}`}.
+                                <fieldset>
+                                    <legend className={labelClass}>Which days suit you best?</legend>
+                                    <p className="text-ink-soft mt-1 text-sm">
+                                        {visits > 1 ? `Choose at least ${visits}, or “Any day”.` : 'Choose as many as you like.'}
                                     </p>
-                                ) : month && range ? (
-                                    <CalendarPicker
-                                        month={month}
-                                        onMonthChange={setMonth}
-                                        days={days}
-                                        first={range.first}
-                                        last={range.last}
-                                        value={data.date}
-                                        onChange={(date) => {
-                                            setData((current) => ({ ...current, date, window_key: '' }));
-                                            clearErrors('date', 'window_key');
-                                            setStepError(null);
-                                        }}
-                                        loading={loadingDays || days === null}
-                                        labelledBy={`${id}-days`}
+                                    <div className="mt-3 flex flex-wrap gap-2">
+                                        {(['any', ...wizard.days] as PreferredDay[]).map((day) => (
+                                            <label key={day} className="relative">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={data.days.includes(day)}
+                                                    onChange={() => toggleDay(day)}
+                                                    className="peer sr-only"
+                                                />
+                                                <span className={pill(data.days.includes(day))}>
+                                                    {day === 'any' ? 'Any day' : WEEKDAY_NAMES[day - 1]}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <FieldError
+                                        message={fieldErrors.days ?? Object.entries(fieldErrors).find(([key]) => key.startsWith('days.'))?.[1]}
                                     />
-                                ) : (
-                                    <p className="text-ink-soft flex items-center gap-2 text-sm">
-                                        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-                                        Finding free times…
-                                    </p>
-                                )}
-                                {!loadingDays && days && !monthHasRoom && (
-                                    <p className="bg-linen text-ink rounded-2xl p-4 text-sm">
-                                        No free times this month. Try the next one, or{' '}
-                                        <Link href={askHref} className="text-teal-deep font-semibold hover:underline">
-                                            request a quote instead
-                                        </Link>
-                                        .
-                                    </p>
-                                )}
-                                {data.date && (
-                                    <fieldset>
-                                        <legend className={labelClass}>Arrival time on {longDay(data.date)}</legend>
-                                        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                                            {wizard.windows.map((window) => {
-                                                const free = freeWindows.includes(window.key);
+                                </fieldset>
 
-                                                return (
-                                                    <label key={window.key} className="relative">
-                                                        <input
-                                                            type="radio"
-                                                            name={`${id}-window`}
-                                                            disabled={!free}
-                                                            checked={data.window_key === window.key}
-                                                            onChange={() => update('window_key', window.key)}
-                                                            className="peer sr-only"
-                                                        />
-                                                        <span
-                                                            className={cn(
-                                                                'peer-focus-visible:ring-teal flex h-14 items-center justify-center rounded-2xl border text-sm font-semibold transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2',
-                                                                data.window_key === window.key
-                                                                    ? 'border-teal-deep bg-teal-deep text-white'
-                                                                    : free
-                                                                      ? 'border-line text-ink hover:border-teal/60 cursor-pointer'
-                                                                      : 'border-line text-ink-soft/50 cursor-not-allowed line-through',
-                                                            )}
-                                                        >
-                                                            {window.label}
-                                                            {!free && <span className="sr-only"> (full)</span>}
-                                                        </span>
-                                                    </label>
-                                                );
-                                            })}
+                                <fieldset>
+                                    <legend className={labelClass}>Arrival time</legend>
+                                    <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                                        {wizard.windows.map((window) => (
+                                            <label key={window.key} className="relative">
+                                                <input
+                                                    type="radio"
+                                                    name={`${id}-window`}
+                                                    checked={data.window_key === window.key}
+                                                    onChange={() => update('window_key', window.key)}
+                                                    className="peer sr-only"
+                                                />
+                                                <span className={card(data.window_key === window.key)}>{window.label}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <FieldError message={fieldErrors.window_key} />
+                                </fieldset>
+
+                                <fieldset>
+                                    <legend className={labelClass}>When would you like your clean to start?</legend>
+                                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                        {(
+                                            [
+                                                ['asap', 'As soon as possible'],
+                                                ['date', 'Choose a date'],
+                                            ] as const
+                                        ).map(([value, label]) => (
+                                            <label key={value} className="relative">
+                                                <input
+                                                    type="radio"
+                                                    name={`${id}-start`}
+                                                    checked={data.start === value}
+                                                    onChange={() => {
+                                                        update('start', value);
+                                                        clearErrors('start_date');
+                                                        setCalendarOpen(value === 'date' && !data.start_date);
+                                                    }}
+                                                    className="peer sr-only"
+                                                />
+                                                <span className={card(data.start === value)}>{label}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    {data.start === 'date' && (
+                                        <div className="mt-3">
+                                            <button
+                                                type="button"
+                                                aria-expanded={calendarOpen}
+                                                aria-controls={`${id}-calendar`}
+                                                onClick={() => setCalendarOpen((open) => !open)}
+                                                className={cn(inputClass, 'flex cursor-pointer items-center justify-between text-left')}
+                                            >
+                                                <span className={data.start_date ? 'text-ink' : 'text-ink-soft'}>
+                                                    {data.start_date ? longDay(data.start_date) : 'Choose a day'}
+                                                </span>
+                                                <ChevronDown
+                                                    aria-hidden="true"
+                                                    className={cn('text-ink-soft size-4 transition-transform', calendarOpen && 'rotate-180')}
+                                                />
+                                            </button>
+                                            {calendarOpen && (
+                                                <div id={`${id}-calendar`} className="border-line bg-paper mt-2 rounded-2xl border p-4 sm:max-w-md">
+                                                    <p id={`${id}-start-days`} className="sr-only">
+                                                        The day you’d like to start. You can use the arrow keys to move between days.
+                                                    </p>
+                                                    <CalendarPicker
+                                                        open
+                                                        month={month}
+                                                        onMonthChange={setMonth}
+                                                        days={null}
+                                                        first={wizard.firstDay}
+                                                        last={wizard.lastDay}
+                                                        value={data.start_date}
+                                                        onChange={(date) => {
+                                                            update('start_date', date);
+                                                            setCalendarOpen(false);
+                                                        }}
+                                                        loading={false}
+                                                        labelledBy={`${id}-start-days`}
+                                                    />
+                                                </div>
+                                            )}
+                                            <FieldError message={fieldErrors.start_date} />
                                         </div>
-                                        <FieldError message={fieldErrors.window_key ?? fieldErrors.date} />
-                                    </fieldset>
-                                )}
+                                    )}
+                                    <p className="text-ink-soft mt-3 text-sm">
+                                        We’ll call you to agree the exact day and your cleaner before anything is booked.
+                                    </p>
+                                </fieldset>
                             </>
                         )}
 
@@ -1010,7 +1036,7 @@ export function BookingWizard({
                         className="btn-shine bg-teal-deep hover:bg-teal-night focus-visible:outline-teal inline-flex h-12 cursor-pointer items-center gap-2 rounded-full px-7 font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-70"
                     >
                         {processing && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-                        {step < STEPS.length - 1 ? 'Continue' : wizard.autoConfirm ? 'Book now' : 'Request booking'}
+                        {step < STEPS.length - 1 ? 'Continue' : 'Request booking'}
                         {step < STEPS.length - 1 && <ArrowRight aria-hidden="true" className="size-4" />}
                     </button>
                 </div>
@@ -1018,7 +1044,7 @@ export function BookingWizard({
 
             <div className="lg:col-span-4">
                 <div ref={setSummaryNode} className="space-y-5 lg:sticky lg:top-28">
-                    <BookingSummary form={{ ...data, frequency }} wizard={wizard} quote={quote} />
+                    <BookingSummary form={{ ...data, frequency, visits_per_week: visits }} wizard={wizard} quote={quote} />
                     {content.trust.visible && content.trust.items.length > 0 && (
                         <aside className="border-line bg-paper rounded-[2rem] border p-6 sm:p-7">
                             <h2 className="font-display text-ink text-xl leading-tight">{content.trust.title}</h2>
@@ -1048,7 +1074,13 @@ export function BookingWizard({
                                 <p className="text-ink text-sm font-semibold">Your clean</p>
                             )}
                             <p className="text-ink-soft mt-1 truncate text-xs">
-                                {[quote.booked ? duration(quote.booked) : null, `Step ${step + 1} of ${STEPS.length}`].filter(Boolean).join(' · ')}
+                                {[
+                                    quote.booked ? duration(quote.booked) : null,
+                                    visits > 1 ? `${visits} cleans a week` : null,
+                                    `Step ${step + 1} of ${STEPS.length}`,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
                             </p>
                         </div>
                         <button
@@ -1058,7 +1090,7 @@ export function BookingWizard({
                             className="bg-teal-deep hover:bg-teal-night focus-visible:outline-teal inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-70"
                         >
                             {processing && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-                            {step < STEPS.length - 1 ? 'Continue' : wizard.autoConfirm ? 'Book now' : 'Request booking'}
+                            {step < STEPS.length - 1 ? 'Continue' : 'Request booking'}
                         </button>
                     </div>
                 </div>

@@ -52,6 +52,7 @@ export function CalendarPicker({
     onChange,
     loading,
     labelledBy,
+    open = false,
 }: {
     /** "2026-11". */
     month: string;
@@ -64,6 +65,8 @@ export function CalendarPicker({
     onChange: (date: string) => void;
     loading: boolean;
     labelledBy: string;
+    /** Every day from `first` to `last` can be chosen (nothing is checked against the teams), without dots. */
+    open?: boolean;
 }) {
     const startOf = (shown: string) => (value && monthOf(value) === shown ? value : `${shown}-01` < first ? first : `${shown}-01`);
     const [focused, setFocused] = useState(startOf(month));
@@ -84,7 +87,7 @@ export function CalendarPicker({
 
     const canPrev = month > monthOf(first);
     const canNext = month < monthOf(last);
-    const free = (date: string) => date >= first && date <= last && (days?.[date]?.length ?? 0) > 0;
+    const free = (date: string) => date >= first && date <= last && (open || (days?.[date]?.length ?? 0) > 0);
 
     const go = (date: string) => {
         const target = date < first ? first : date > last ? last : date;
@@ -112,6 +115,7 @@ export function CalendarPicker({
     };
 
     const describe = (date: string) => {
+        if (open) return free(date) ? '' : ', not available';
         const count = days?.[date]?.length ?? 0;
         if (free(date)) return `, ${count} ${count === 1 ? 'time' : 'times'} free`;
         if (date < first || date > last) return ', not bookable online';
@@ -179,7 +183,7 @@ export function CalendarPicker({
                                         )}
                                     >
                                         {Number(date.slice(8))}
-                                        {free(date) && date !== value && (
+                                        {!open && free(date) && date !== value && (
                                             <span aria-hidden="true" className="bg-teal-deep absolute bottom-1.5 size-1 rounded-full" />
                                         )}
                                     </button>

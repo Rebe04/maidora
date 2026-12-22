@@ -34,5 +34,7 @@ final readonly class BookingDraft
         public ?string $sourceUrl = null,
         public ?array $utm = null,
         public ?int $userId = null,
+        // What a website customer asked for (a request the office arranges); null for the office's bookings.
+        public ?Preferences $preferences = null,
     ) {}
 }

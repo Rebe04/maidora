@@ -26,7 +26,7 @@ class BookingFactory extends Factory
             'bathrooms' => '2',
             'frequency' => 'once',
             'window_key' => 'morning',
-            'window_label' => '8–10 am',
+            'window_label' => '8–11 am',
             'starts_at' => $start,
             'ends_at' => $start->addMinutes(180),
             'status' => 'pending',

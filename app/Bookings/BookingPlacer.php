@@ -21,6 +21,9 @@ use LogicException;
  */
 final class BookingPlacer
 {
+    /** Why a website request is flagged until the office arranges it. */
+    public const REQUEST_REASON = 'Website request: call the customer to agree the day, time and cleaner, then confirm.';
+
     public function __construct(private readonly Availability $availability) {}
 
     public static function make(): self
@@ -50,6 +53,29 @@ final class BookingPlacer
                 'crew_id' => $slot->crewId,
             ]);
         });
+    }
+
+    /**
+     * A website request (the draft's preferences): placed on the draft's day at the start of
+     * its window, with no crew and nothing checked, and flagged until the office has agreed a
+     * time with the customer, moved it there and confirmed it.
+     */
+    public function request(BookingDraft $draft): Booking
+    {
+        $window = $this->availability->window($draft->windowKey) ?? throw new LogicException('That arrival window is no longer offered.');
+        $startsAt = $draft->date->startOfDay()->setTimeFromTimeString($window['start']);
+
+        return DB::transaction(fn () => $this->create($draft, [
+            'window_key' => $window['key'],
+            'window_label' => $window['label'],
+            'starts_at' => $startsAt,
+            'ends_at' => $startsAt->addMinutes($draft->quote->minutes),
+            'crew_id' => null,
+            'needs_attention' => true,
+            'attention_reason' => self::REQUEST_REASON,
+            'placeholder_time' => true,
+            ...($draft->preferences?->columns() ?? []),
+        ]));
     }
 
     /**
@@ -112,6 +138,7 @@ final class BookingPlacer
                 ...self::movedFields($booking),
                 'needs_attention' => false,
                 'attention_reason' => null,
+                'placeholder_time' => false,
             ]);
             $booking->record('rescheduled', ['from' => $from->toIso8601String(), 'to' => $slot->startsAt->toIso8601String(), 'window' => $window['label'], 'by' => $by], $userId);
 
@@ -146,6 +173,8 @@ final class BookingPlacer
                 'ends_at' => $endsAt,
                 'crew_id' => $crewId,
                 ...self::assignment($crewId),
+                // The team placed it: a website request's time is now theirs, not a placeholder.
+                'placeholder_time' => false,
                 ...($timeChanged ? self::movedFields($booking) : []),
                 // Another team for one visit of a regular clean is a change of its own too.
                 ...(! $timeChanged && $crewId !== $fromCrew && $booking->series_id !== null ? ['edited_individually' => true] : []),

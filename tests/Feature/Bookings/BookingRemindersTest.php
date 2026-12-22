@@ -46,7 +46,7 @@ class BookingRemindersTest extends TestCase
         $this->booking('2026-11-03 10:00', ['status' => BookingStatus::Pending]);
 
         $this->artisan('bookings:send-reminders')->expectsOutput('Sent 1 reminder.')->assertSuccessful();
-        Mail::assertQueued(BookingReminder::class, fn (BookingReminder $mail) => $mail->booking->is($due) && str_contains($mail->render(), 'arrive between 8–10 am on Wednesday 4 November'));
+        Mail::assertQueued(BookingReminder::class, fn (BookingReminder $mail) => $mail->booking->is($due) && str_contains($mail->render(), 'arrive between 8–11 am on Wednesday 4 November'));
         $this->assertNotNull($due->fresh()->reminder_sent_at);
 
         $this->artisan('bookings:send-reminders')->expectsOutput('Sent 0 reminders.');

@@ -36,7 +36,9 @@ class UpdateBookingSettingsRequest extends FormRequest
     {
         return [
             'enabled' => ['required', 'boolean'],
-            'auto_confirm' => ['required', 'boolean'],
+            // The weekdays customers can choose (ISO, 1 = Monday).
+            'days' => ['required', 'array', 'min:1', 'max:7'],
+            'days.*' => ['integer', 'between:1,7', 'distinct'],
             'windows' => ['required', 'array', 'min:1', 'max:'.self::MAX_WINDOWS],
             'windows.*' => ['array:key,label,start,end'],
             // Existing windows keep their key (bookings and regular cleans refer to it); new ones get one.
@@ -64,9 +66,11 @@ class UpdateBookingSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'days.required' => 'Choose at least one day customers can ask for.',
+            'days.min' => 'Choose at least one day customers can ask for.',
             'windows.max' => 'Offer up to '.self::MAX_WINDOWS.' arrival windows.',
             'windows.min' => 'Offer at least one arrival window.',
-            'windows.*.label.required' => 'Give every window a name, e.g. “8–10 am”.',
+            'windows.*.label.required' => 'Give every window a name, e.g. “8–11 am”.',
             'windows.*.start.regex' => 'Use a time on the quarter hour, like 08:00 or 08:30.',
             'windows.*.end.regex' => 'Use a time on the quarter hour, like 10:00 or 10:30.',
             'recipients.max' => 'Add up to '.self::MAX_RECIPIENTS.' addresses.',
@@ -133,7 +137,7 @@ class UpdateBookingSettingsRequest extends FormRequest
 
         return [
             'bookings.enabled' => (bool) $data['enabled'],
-            'bookings.auto_confirm' => (bool) $data['auto_confirm'],
+            'bookings.days' => collect($data['days'])->map(fn ($day) => (int) $day)->sort()->values()->all(),
             'bookings.windows' => $windows,
             'bookings.lead_hours' => (int) $data['lead_hours'],
             'bookings.horizon_days' => (int) $data['horizon_days'],

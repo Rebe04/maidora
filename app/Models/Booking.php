@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Bookings\Preferences;
 use App\Enums\BookingFrequency;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Models\Concerns\HasNotes;
+use App\Support\Settings;
+use Carbon\CarbonImmutable;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,11 +37,13 @@ class Booking extends Model
         'price_estimate', 'price_final', 'booking_fee', 'duration_minutes', 'customer_notes', 'source', 'needs_attention',
         'attention_reason', 'edited_individually', 'confirmed_at', 'completed_at', 'cancelled_at', 'cancelled_by',
         'cancel_reason', 'reminder_sent_at', 'source_url', 'utm',
+        'preferred_days', 'preferred_window', 'preferred_date', 'visits_per_week', 'placeholder_time',
     ];
 
     protected $attributes = [
         'status' => 'pending',
         'frequency' => 'once',
+        'visits_per_week' => 1,
     ];
 
     protected function casts(): array
@@ -63,7 +68,77 @@ class Booking extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            // What the customer asked for on the website (`["any"]` or ISO weekdays); null for the office's bookings.
+            'preferred_days' => 'array',
+            'preferred_date' => 'immutable_date',
+            'visits_per_week' => 'integer',
+            'placeholder_time' => 'boolean',
         ];
+    }
+
+    /** A website request: its time is a placeholder until the office agrees one with the customer and confirms it. */
+    public function isRequest(): bool
+    {
+        return $this->preferred_days !== null && $this->status === BookingStatus::Pending;
+    }
+
+    /**
+     * A website request whose time is still only where it waits, never agreed with the customer:
+     * they're shown their preferences instead, and it's marked as a request in the admin.
+     */
+    public function hasPlaceholderTime(): bool
+    {
+        return $this->placeholder_time && $this->preferred_days !== null;
+    }
+
+    /** "Any day", or "Mon, Wed, Fri". */
+    public function preferredDaysLabel(): ?string
+    {
+        $days = $this->preferred_days;
+        if ($days === null) {
+            return null;
+        }
+        if (in_array(Preferences::ANY_DAY, $days, true)) {
+            return 'Any day';
+        }
+
+        return collect($days)->map(fn ($day) => CarbonImmutable::create(2024, 1, (int) $day)->format('D'))->implode(', ');
+    }
+
+    /** The arrival window the customer chose, by its current label ("8–11 am"). */
+    public function preferredWindowLabel(): ?string
+    {
+        if ($this->preferred_window === null) {
+            return null;
+        }
+        $window = collect(Settings::bookings()['windows'])->firstWhere('key', $this->preferred_window);
+
+        return $window['label'] ?? $this->arrivalLabel();
+    }
+
+    /** "As soon as possible", or "From Thursday 24 December". */
+    public function preferredStartLabel(): ?string
+    {
+        if ($this->preferred_days === null) {
+            return null;
+        }
+
+        return $this->preferred_date === null ? 'As soon as possible' : 'From '.$this->preferred_date->format('l j F');
+    }
+
+    /**
+     * What the customer asked for on the website, for emails and pages; cleans a week only when more than one.
+     *
+     * @return array<string, string>
+     */
+    public function preferenceRows(): array
+    {
+        return array_filter([
+            'Days that suit' => $this->preferredDaysLabel(),
+            'Arrival' => $this->preferredWindowLabel(),
+            'Start' => $this->preferredStartLabel(),
+            'Cleans a week' => $this->visits_per_week > 1 ? (string) $this->visits_per_week : null,
+        ], fn (?string $value) => $value !== null);
     }
 
     protected static function booted(): void

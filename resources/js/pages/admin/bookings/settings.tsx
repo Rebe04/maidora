@@ -22,7 +22,7 @@ type BookingWindow = {
 interface BookingSettingsProps {
     settings: {
         enabled: boolean;
-        auto_confirm: boolean;
+        days: number[];
         windows: BookingWindow[];
         lead_hours: number;
         horizon_days: number;
@@ -42,7 +42,7 @@ interface BookingSettingsProps {
 
 type FormData = {
     enabled: boolean;
-    auto_confirm: boolean;
+    days: number[];
     windows: BookingWindow[];
     lead_hours: number;
     horizon_days: number;
@@ -58,6 +58,8 @@ type FormData = {
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Online booking', href: '/admin/bookings/settings' }];
 
 const MAX_WINDOWS = 6;
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const SELECT = 'border-input bg-paper text-ink h-10 w-full rounded-md border px-3 text-sm';
 
@@ -196,7 +198,7 @@ export default function BookingSettings({ settings, fallbackRecipient, maxRecipi
                 <div className="border-line bg-paper mt-8 rounded-[1.5rem] border px-6 sm:px-8">
                     <FormSection
                         title="On the website"
-                        description="Off, the website keeps offering quotes only. Times are only offered when someone is free."
+                        description="Off, the website keeps offering quotes only. On, customers send booking requests with the days and times that suit them."
                     >
                         <ul className="text-ink space-y-2 text-sm sm:col-span-2">
                             <SetupStep done={setup.crews > 0}>
@@ -230,12 +232,48 @@ export default function BookingSettings({ settings, fallbackRecipient, maxRecipi
                             }
                         />
                         {errors.enabled && <p className="text-sm text-red-700 sm:col-span-2">{errors.enabled}</p>}
-                        <Toggle
-                            checked={data.auto_confirm}
-                            onChange={(auto_confirm) => setData('auto_confirm', auto_confirm)}
-                            label="Confirm bookings straight away"
-                            hint="Off, each booking waits for you to confirm it (its time is held meanwhile). On, customers get their confirmation immediately."
-                        />
+                        <p className="text-ink-soft text-xs sm:col-span-2">
+                            Website bookings are requests: each one waits, unassigned, for you to call the customer, agree the day and cleaner, move
+                            it there and confirm it.
+                        </p>
+                    </FormSection>
+
+                    <FormSection
+                        title="Days customers can choose"
+                        description="The days offered under “Which days suit you best?”, besides “Any day”. Nothing is checked against your cleaners’ hours."
+                    >
+                        <fieldset className="sm:col-span-2">
+                            <legend className="sr-only">Days customers can choose</legend>
+                            <div className="flex flex-wrap gap-2">
+                                {WEEKDAYS.map((label, index) => {
+                                    const day = index + 1;
+                                    const checked = data.days.includes(day);
+
+                                    return (
+                                        <label
+                                            key={label}
+                                            className={`has-[:focus-visible]:ring-teal flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium has-[:focus-visible]:ring-2 ${checked ? 'border-teal-deep bg-teal-deep text-white' : 'border-line text-ink'}`}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                className="sr-only"
+                                                checked={checked}
+                                                onChange={() =>
+                                                    setData(
+                                                        'days',
+                                                        checked
+                                                            ? data.days.filter((value) => value !== day)
+                                                            : [...data.days, day].sort((a, b) => a - b),
+                                                    )
+                                                }
+                                            />
+                                            {label}
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            {errorFor('days') && <p className="mt-2 text-sm text-red-700">{errorFor('days')}</p>}
+                        </fieldset>
                     </FormSection>
 
                     <FormSection
@@ -254,7 +292,7 @@ export default function BookingSettings({ settings, fallbackRecipient, maxRecipi
                                                 id={`window-${index}-label`}
                                                 value={window.label}
                                                 maxLength={40}
-                                                placeholder="8–10 am"
+                                                placeholder="8–11 am"
                                                 onChange={(event) => setWindow(index, { label: event.target.value })}
                                                 required
                                             />

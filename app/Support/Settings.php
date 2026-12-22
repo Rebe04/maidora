@@ -162,12 +162,15 @@ class Settings
         return CarbonImmutable::today()->addDays(self::forms()['quote']['lead_days']);
     }
 
-    /** The arrival windows offered until the owner sets their own. */
+    /** The arrival windows offered until the owner sets their own (the client's three, 2026-12-21). */
     public const DEFAULT_BOOKING_WINDOWS = [
-        ['key' => 'morning', 'label' => '8–10 am', 'start' => '08:00', 'end' => '10:00'],
-        ['key' => 'midday', 'label' => '10 am–12 pm', 'start' => '10:00', 'end' => '12:00'],
-        ['key' => 'afternoon', 'label' => '12–2 pm', 'start' => '12:00', 'end' => '14:00'],
+        ['key' => 'morning', 'label' => '8–11 am', 'start' => '08:00', 'end' => '11:00'],
+        ['key' => 'midday', 'label' => '11 am–2 pm', 'start' => '11:00', 'end' => '14:00'],
+        ['key' => 'afternoon', 'label' => '2–5 pm', 'start' => '14:00', 'end' => '17:00'],
     ];
+
+    /** The weekdays customers can choose until the owner sets their own: Monday to Saturday. */
+    public const DEFAULT_BOOKING_DAYS = [1, 2, 3, 4, 5, 6];
 
     /** The booking terms until the owner saves their own (the client's cancellation policy, Fase 7H). */
     public const DEFAULT_BOOKING_TERMS = 'Cancellations and rescheduling: Please give Maidora at least 24 hours’ notice to cancel or reschedule a booking. Cancellations made with less than 24 hours’ notice may incur a fee of $50 to cover costs already committed for the booking. If our cleaner has already travelled to the property and cannot access it, a call-out fee of $50 may apply. We’ll tell you about any applicable fee before confirming your booking.';
@@ -177,8 +180,8 @@ class Settings
      * up crews and hours, and every request confirmed by hand.
      *
      * @return array{
-     *     enabled: bool, auto_confirm: bool,
-     *     windows: list<array{key: string, label: string, start: string, end: string}>,
+     *     enabled: bool,
+     *     windows: list<array{key: string, label: string, start: string, end: string}>, days: list<int>,
      *     lead_hours: int, horizon_days: int, buffer_minutes: int, cancel_cutoff_hours: int,
      *     reminder_hours: int, series_weeks_ahead: int, recipients: list<string>, terms: string, review_url: ?string,
      * }
@@ -190,8 +193,8 @@ class Settings
 
         return [
             'enabled' => (bool) self::get('bookings.enabled', false),
-            'auto_confirm' => (bool) self::get('bookings.auto_confirm', false),
             'windows' => self::bookingWindows(self::get('bookings.windows')),
+            'days' => self::bookingDays(self::get('bookings.days')),
             'lead_hours' => $int('lead_hours', 24, 0, 168),
             'horizon_days' => $int('horizon_days', 30, 7, 180),
             'buffer_minutes' => $int('buffer_minutes', 30, 0, 120),
@@ -215,6 +218,20 @@ class Settings
         $recipients = self::bookings()['recipients'];
 
         return $recipients !== [] ? $recipients : array_values(array_filter([self::business()['notification_email']]));
+    }
+
+    /**
+     * The weekdays customers can choose on the website (ISO, 1 = Monday), in order;
+     * Monday to Saturday while none are saved or what's saved isn't a list of weekdays.
+     *
+     * @return list<int>
+     */
+    private static function bookingDays(mixed $saved): array
+    {
+        $days = is_array($saved) ? array_values(array_unique(array_filter($saved, fn ($day) => is_int($day) && $day >= 1 && $day <= 7))) : [];
+        sort($days);
+
+        return $days === [] ? self::DEFAULT_BOOKING_DAYS : $days;
     }
 
     /**

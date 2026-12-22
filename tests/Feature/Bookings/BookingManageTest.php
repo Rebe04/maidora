@@ -22,6 +22,7 @@ use Tests\TestCase;
 class BookingManageTest extends TestCase
 {
     use RefreshDatabase;
+    use WithTwoHourWindows;
 
     private Crew $crew;
 
@@ -31,6 +32,7 @@ class BookingManageTest extends TestCase
 
         // Monday 2 November 2026, 8 am. Cut-off: 48 hours.
         $this->travelTo(CarbonImmutable::parse('2026-11-02 08:00'));
+        $this->useTwoHourWindows();
         Mail::fake();
         $this->withoutMiddleware(ThrottleRequests::class);
         Settings::set(['bookings.recipients' => ['bookings@example.com'], 'business.phone' => '08 8000 0000']);
@@ -59,7 +61,7 @@ class BookingManageTest extends TestCase
         $this->get($booking->manageUrl())->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('booking-manage')
             ->where('booking.reference', $booking->reference)
-            ->where('canChange', true)
+            ->where('canMove', true)->where('canCancel', true)
             ->missing('booking.accessInstructions'));
         $this->assertStringContainsString('noindex', $this->get($booking->manageUrl())->getContent());
 
@@ -99,7 +101,7 @@ class BookingManageTest extends TestCase
     {
         // Less than 24 hours away.
         $soon = $this->booking('2026-11-03 07:00');
-        $this->get($soon->manageUrl())->assertInertia(fn (Assert $page) => $page->where('canChange', false));
+        $this->get($soon->manageUrl())->assertInertia(fn (Assert $page) => $page->where('canMove', false)->where('canCancel', false));
         $this->post($this->signed($soon, 'bookings.manage.cancel'))->assertSessionHasErrors(['form' => 'This booking can’t be changed online any more. Please call us on 08 8000 0000.']);
         $this->post($this->signed($soon, 'bookings.manage.reschedule'), ['date' => '2026-11-06', 'window_key' => 'morning'])->assertSessionHasErrors('form');
         $this->assertSame(BookingStatus::Confirmed, $soon->fresh()->status);
