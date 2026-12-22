@@ -27,7 +27,10 @@ class TeamBookingMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         $booking = $this->booking;
-        $when = $booking->starts_at->format('D j M');
+        // A website request's day is a placeholder: the days that suit the customer instead.
+        $when = $booking->hasPlaceholderTime()
+            ? $booking->preferredDaysLabel().', '.$booking->preferredWindowLabel()
+            : $booking->starts_at->format('D j M');
 
         return new Envelope(
             replyTo: [new Address($booking->customer->email, $booking->customer->name)],
@@ -43,6 +46,9 @@ class TeamBookingMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         $booking = $this->booking;
+        $when = $booking->hasPlaceholderTime()
+            ? $booking->preferenceRows()
+            : ['Day' => $booking->starts_at->format('l j F Y'), 'Arrival' => $booking->arrivalLabel()];
 
         return new Content(
             view: 'mail.html.booking-team',
@@ -55,7 +61,9 @@ class TeamBookingMail extends Mailable implements ShouldQueue
                     default => 'A customer cancelled their booking',
                 },
                 'intro' => match ($this->kind) {
-                    'requested' => 'Confirm or decline it in the admin.',
+                    'requested' => $booking->hasPlaceholderTime()
+                        ? 'Call the customer to agree the day, the time and the cleaner, then move it there and confirm it in the admin.'
+                        : 'Confirm or decline it in the admin.',
                     'booked' => 'It was confirmed straight away.',
                     'rescheduled' => 'It was on '.$this->previousStart?->setTimezone(config('app.timezone'))->format('l j F, g:i a').'.',
                     default => $booking->cancel_reason ? 'Their reason is below.' : 'Its time is free again.',
@@ -67,8 +75,7 @@ class TeamBookingMail extends Mailable implements ShouldQueue
                     'Phone' => $booking->customer->phone,
                     'Service' => $booking->service_title,
                     'Home' => $booking->homeLabel(),
-                    'Day' => $booking->starts_at->format('l j F Y'),
-                    'Arrival' => $booking->arrivalLabel(),
+                    ...$when,
                     'Assigned to' => $booking->crew?->name ?? 'Not assigned yet',
                     'Suburb' => $booking->address->suburb,
                     'How often' => $booking->frequency->label(),

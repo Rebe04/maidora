@@ -2,6 +2,7 @@
 
 use App\Content\PageSchemas;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AnotherWeeklyDayController;
 use App\Http\Controllers\Admin\ApplicationInboxController;
 use App\Http\Controllers\Admin\AssetController;
 use App\Http\Controllers\Admin\BookingController;
@@ -63,6 +64,7 @@ Route::middleware(['auth', 'verified', 'can:access-admin'])->prefix('admin')->gr
         Route::patch('{booking}/status', 'status')->whereNumber('booking')->name('status');
         Route::post('{booking}/move', 'move')->whereNumber('booking')->name('move');
         Route::post('{booking}/series', [SeriesController::class, 'store'])->whereNumber('booking')->name('series.store');
+        Route::post('{booking}/another-day', AnotherWeeklyDayController::class)->whereNumber('booking')->name('another-day');
         Route::delete('{booking}', 'destroy')->whereNumber('booking')->middleware('can:delete-content')->name('destroy');
     });
 

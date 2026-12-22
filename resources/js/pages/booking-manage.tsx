@@ -28,8 +28,13 @@ interface ManageBookingProps {
         price: number | null;
         /** A visit of a regular clean: cancelling skips just this one. */
         regular: boolean;
+        /** A website request not arranged yet: what the customer asked for, shown instead of the day and arrival. */
+        preferences: { label: string; value: string }[] | null;
+        /** A website request the office hasn't confirmed: it can't be moved here, only cancelled. */
+        request: boolean;
     };
-    canChange: boolean;
+    canMove: boolean;
+    canCancel: boolean;
     cutoffHours: number;
     windows: { key: string; label: string }[];
     /** Signed links for this booking's actions. */
@@ -206,7 +211,7 @@ function Reschedule({ urls, windows, onClose }: { urls: ManageBookingProps['urls
 }
 
 /** Cancel the booking (or skip this visit of a regular clean), with an optional reason. */
-function Cancel({ url, regular, onClose }: { url: string; regular: boolean; onClose: () => void }) {
+function Cancel({ url, regular, request, onClose }: { url: string; regular: boolean; request: boolean; onClose: () => void }) {
     const id = useId();
     const { data, setData, post, processing, errors } = useForm({ reason: '' });
 
@@ -217,9 +222,15 @@ function Cancel({ url, regular, onClose }: { url: string; regular: boolean; onCl
 
     return (
         <form onSubmit={submit} className="border-line bg-paper mt-6 rounded-[2rem] border p-5 sm:p-8">
-            <h2 className="font-display text-ink text-2xl">{regular ? 'Skip this visit?' : 'Cancel this booking?'}</h2>
+            <h2 className="font-display text-ink text-2xl">
+                {regular ? 'Skip this visit?' : request ? 'Cancel this request?' : 'Cancel this booking?'}
+            </h2>
             <p className="text-ink-soft mt-2 text-sm">
-                {regular ? 'Only this visit is skipped: your regular clean carries on as usual.' : 'Its time will be offered to someone else.'}
+                {regular
+                    ? 'Only this visit is skipped: your regular clean carries on as usual.'
+                    : request
+                      ? 'We won’t go ahead with it. You can always book again.'
+                      : 'Its time will be offered to someone else.'}
             </p>
             <div className="mt-5">
                 <label htmlFor={`${id}-reason`} className={labelClass}>
@@ -243,7 +254,7 @@ function Cancel({ url, regular, onClose }: { url: string; regular: boolean; onCl
                     className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-red-700 px-7 font-semibold text-white transition-colors hover:bg-red-800 disabled:opacity-60"
                 >
                     {processing && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-                    {regular ? 'Skip this visit' : 'Cancel booking'}
+                    {regular ? 'Skip this visit' : request ? 'Cancel request' : 'Cancel booking'}
                 </button>
                 <button type="button" onClick={onClose} className="text-ink hover:text-teal-deep h-12 cursor-pointer px-3 font-semibold">
                     Keep it
@@ -253,14 +264,19 @@ function Cancel({ url, regular, onClose }: { url: string; regular: boolean; onCl
     );
 }
 
-export default function ManageBooking({ services, contact, booking, canChange, cutoffHours, windows, urls }: ManageBookingProps) {
+export default function ManageBooking({ services, contact, booking, canMove, canCancel, cutoffHours, windows, urls }: ManageBookingProps) {
     const { flash, errors } = usePage<{ flash?: { success?: string | null }; errors: Record<string, string> }>().props;
     const [action, setAction] = useState<'move' | 'cancel' | null>(null);
     const holds = booking.status === 'pending' || booking.status === 'confirmed';
 
+    const when: [string, string | null][] = booking.preferences
+        ? booking.preferences.map(({ label, value }) => [label, value])
+        : [
+              ['Day', longDay(booking.date)],
+              ['Arrival', booking.arrival],
+          ];
     const rows: [string, string | null][] = [
-        ['Day', longDay(booking.date)],
-        ['Arrival', booking.arrival],
+        ...when,
         ['Service', booking.service],
         ['Home', booking.home],
         ['How often', booking.frequency],
@@ -308,35 +324,47 @@ export default function ManageBooking({ services, contact, booking, canChange, c
                             ))}
                     </dl>
 
-                    {holds && canChange && action === null && (
+                    {holds && booking.preferences && (
+                        <p className="bg-linen text-ink mt-6 rounded-2xl px-5 py-4 leading-relaxed">
+                            We’ll call you to agree the exact day, the time and your cleaner, then confirm your booking by email.
+                        </p>
+                    )}
+
+                    {holds && (canMove || canCancel) && action === null && (
                         <div className="mt-6 flex flex-wrap gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setAction('move')}
-                                className="bg-teal-deep hover:bg-teal-night inline-flex h-12 cursor-pointer items-center gap-2 rounded-full px-6 font-semibold text-white transition-colors"
-                            >
-                                <CalendarClock aria-hidden="true" className="size-4" />
-                                Change the time
-                            </button>
+                            {canMove && (
+                                <button
+                                    type="button"
+                                    onClick={() => setAction('move')}
+                                    className="bg-teal-deep hover:bg-teal-night inline-flex h-12 cursor-pointer items-center gap-2 rounded-full px-6 font-semibold text-white transition-colors"
+                                >
+                                    <CalendarClock aria-hidden="true" className="size-4" />
+                                    Change the time
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => setAction('cancel')}
                                 className="border-ink/15 text-ink hover:border-ink/35 inline-flex h-12 cursor-pointer items-center rounded-full border px-6 font-semibold transition-colors"
                             >
-                                {booking.regular ? 'Skip this visit' : 'Cancel booking'}
+                                {booking.regular ? 'Skip this visit' : booking.request ? 'Cancel request' : 'Cancel booking'}
                             </button>
                         </div>
                     )}
-                    {holds && canChange && action === 'move' && <Reschedule urls={urls} windows={windows} onClose={() => setAction(null)} />}
-                    {holds && canChange && action === 'cancel' && (
-                        <Cancel url={urls.cancel} regular={booking.regular} onClose={() => setAction(null)} />
+                    {holds && canMove && action === 'move' && <Reschedule urls={urls} windows={windows} onClose={() => setAction(null)} />}
+                    {holds && canCancel && action === 'cancel' && (
+                        <Cancel url={urls.cancel} regular={booking.regular} request={booking.request} onClose={() => setAction(null)} />
                     )}
 
                     {holds && (
                         <p className="text-ink-soft mt-6 text-sm leading-relaxed">
-                            {canChange
-                                ? `You can change or cancel online up to ${cutoffHours} hours before the clean.`
-                                : `It’s less than ${cutoffHours} hours to your clean, so it can’t be changed online.`}{' '}
+                            {booking.request
+                                ? canCancel
+                                    ? 'You can cancel your request here. To change anything else, call us.'
+                                    : `It’s less than ${cutoffHours} hours to your clean, so it can’t be changed online.`
+                                : canMove
+                                  ? `You can change or cancel online up to ${cutoffHours} hours before the clean.`
+                                  : `It’s less than ${cutoffHours} hours to your clean, so it can’t be changed online.`}{' '}
                             {booking.regular && 'To stop your regular clean altogether, get in touch. '}
                             {contact.phone && (
                                 <a

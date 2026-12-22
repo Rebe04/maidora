@@ -42,6 +42,8 @@ final class BookingTransitions
             $changes = ['status' => $to];
             if ($to === BookingStatus::Confirmed) {
                 $changes['confirmed_at'] = now();
+                // Confirmed where it is: that's the agreed time now.
+                $changes['placeholder_time'] = false;
             } elseif ($to === BookingStatus::Completed) {
                 $changes['completed_at'] = now();
             } elseif ($to === BookingStatus::NoShow) {

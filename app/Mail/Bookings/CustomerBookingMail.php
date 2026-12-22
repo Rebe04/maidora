@@ -56,17 +56,24 @@ abstract class CustomerBookingMail extends Mailable implements ShouldQueue
         return $url ? ['url' => $url, 'label' => 'Manage your booking'] : null;
     }
 
-    /** @return array<string, string|null> */
+    /**
+     * A website request not arranged yet shows what the customer asked for, never the
+     * placeholder day it waits on.
+     *
+     * @return array<string, string|null>
+     */
     protected function rows(): array
     {
         $booking = $this->booking;
+        $when = $booking->hasPlaceholderTime()
+            ? $booking->preferenceRows()
+            : ['Day' => $booking->starts_at->format('l j F Y'), 'Arrival' => $booking->arrivalLabel()];
 
         return [
             'Booking' => $booking->reference,
             'Service' => $booking->service_title,
             'Home' => $booking->homeLabel(),
-            'Day' => $booking->starts_at->format('l j F Y'),
-            'Arrival' => $booking->arrivalLabel(),
+            ...$when,
             'Address' => $booking->address->oneLine(),
             'How often' => $booking->frequency->label(),
             'Extras' => implode(', ', array_column($booking->extras ?? [], 'name')) ?: null,

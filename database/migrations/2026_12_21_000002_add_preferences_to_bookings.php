@@ -22,11 +22,14 @@ return new class extends Migration
             $table->date('preferred_date')->nullable()->after('preferred_window');
             // Cleans a week the customer wants (weekly only).
             $table->unsignedTinyInteger('visits_per_week')->default(1)->after('preferred_date');
+            // Its time is only where the request waits, not one agreed with the customer:
+            // until the office moves it, assigns it or confirms it.
+            $table->boolean('placeholder_time')->default(false)->after('visits_per_week');
         });
     }
 
     public function down(): void
     {
-        Schema::table('bookings', fn (Blueprint $table) => $table->dropColumn(['preferred_days', 'preferred_window', 'preferred_date', 'visits_per_week']));
+        Schema::table('bookings', fn (Blueprint $table) => $table->dropColumn(['preferred_days', 'preferred_window', 'preferred_date', 'visits_per_week', 'placeholder_time']));
     }
 };

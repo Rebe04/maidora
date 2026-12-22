@@ -103,6 +103,7 @@ class BookingController extends Controller
                     'status' => $booking->status->value,
                     'statusLabel' => $booking->status->label(),
                     'needsAttention' => $booking->needs_attention,
+                    'isRequest' => $booking->hasPlaceholderTime(),
                 ]),
             'timeOff' => TimeOff::query()->overlapping($from, $to)->orderBy('starts_at')->get()->map(fn (TimeOff $off) => [
                 'id' => $off->id,
@@ -229,6 +230,16 @@ class BookingController extends Controller
                 'cancelledBy' => $booking->cancelled_by,
                 'series' => $booking->series ? ['id' => $booking->series->id, 'frequency' => $booking->series->frequency->label(), 'status' => $booking->series->status->label()] : null,
                 'quoteId' => QuoteRequest::query()->where('booking_id', $booking->id)->value('id'),
+                // What the customer asked for on the website.
+                'preferences' => $booking->preferred_days === null ? null : collect($booking->preferenceRows())
+                    ->map(fn (string $value, string $label) => ['label' => $label, 'value' => $value])->values()->all(),
+                'visitsPerWeek' => $booking->visits_per_week,
+                'canAddDay' => $booking->frequency === BookingFrequency::Weekly && $booking->visits_per_week > 1 && $booking->status->holdsSlot(),
+                // The other days of the week already added for it.
+                'addedDays' => $booking->events->where('type', 'day_added')->map(fn (BookingEvent $event) => [
+                    'id' => $event->data['id'] ?? null,
+                    'reference' => $event->data['reference'] ?? '',
+                ])->filter(fn (array $day) => $day['id'] !== null)->values()->all(),
                 'history' => $booking->events->map(fn (BookingEvent $event) => [
                     'id' => $event->id,
                     'text' => $event->describe(),
@@ -376,7 +387,8 @@ class BookingController extends Controller
             }
         }
         if (isset($data['dismiss_attention'])) {
-            $booking->update(['needs_attention' => false, 'attention_reason' => null]);
+            // For a website request, the office has dealt with it: its time is the agreed one.
+            $booking->update(['needs_attention' => false, 'attention_reason' => null, 'placeholder_time' => false]);
         }
 
         return back()->with('success', 'Booking updated.');
@@ -588,6 +600,8 @@ class BookingController extends Controller
             'statusLabel' => $booking->status->label(),
             'needsAttention' => $booking->needs_attention,
             'attentionReason' => $booking->attention_reason,
+            // A website request the office hasn't arranged: its time is only a placeholder.
+            'isRequest' => $booking->hasPlaceholderTime(),
             'price' => $booking->price_final ?? $booking->price_estimate,
             'priceIsFinal' => $booking->price_final !== null,
             'source' => $booking->source->label(),

@@ -138,6 +138,7 @@ class BookingPublicTest extends TestCase
         $this->assertNull($booking->crew_id);
         $this->assertTrue($booking->needs_attention);
         $this->assertSame(BookingPlacer::REQUEST_REASON, $booking->attention_reason);
+        $this->assertTrue($booking->hasPlaceholderTime());
         $this->assertTrue($booking->isRequest());
         $this->assertSame('ana@example.com', $booking->customer->email);
         $this->assertSame('Norwood', $booking->address->suburb);

@@ -73,6 +73,7 @@ final class BookingPlacer
             'crew_id' => null,
             'needs_attention' => true,
             'attention_reason' => self::REQUEST_REASON,
+            'placeholder_time' => true,
             ...($draft->preferences?->columns() ?? []),
         ]));
     }
@@ -137,6 +138,7 @@ final class BookingPlacer
                 ...self::movedFields($booking),
                 'needs_attention' => false,
                 'attention_reason' => null,
+                'placeholder_time' => false,
             ]);
             $booking->record('rescheduled', ['from' => $from->toIso8601String(), 'to' => $slot->startsAt->toIso8601String(), 'window' => $window['label'], 'by' => $by], $userId);
 
@@ -171,6 +173,8 @@ final class BookingPlacer
                 'ends_at' => $endsAt,
                 'crew_id' => $crewId,
                 ...self::assignment($crewId),
+                // The team placed it: a website request's time is now theirs, not a placeholder.
+                'placeholder_time' => false,
                 ...($timeChanged ? self::movedFields($booking) : []),
                 // Another team for one visit of a regular clean is a change of its own too.
                 ...(! $timeChanged && $crewId !== $fromCrew && $booking->series_id !== null ? ['edited_individually' => true] : []),

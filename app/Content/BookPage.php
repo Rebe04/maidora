@@ -33,11 +33,11 @@ class BookPage extends PageSchema
                 'eyebrow' => 'Book online',
                 'title' => 'Book Your',
                 'title_emphasis' => 'Clean',
-                'intro' => 'Tell us about your home, pick a day and an arrival time, and we’ll take it from there. It takes about two minutes.',
+                'intro' => 'Tell us about your home and the days and time that suit you, and we’ll call to arrange the rest. It takes about two minutes.',
             ],
             'success' => [
                 'pending_title' => 'Thanks, your request is in.',
-                'pending_body' => 'We’ll check our teams’ schedule and confirm your booking by email, usually within one business day. The time you chose is held for you meanwhile.',
+                'pending_body' => 'We’ll call you, usually within one business day, to agree the day, the time and your cleaner. Then we’ll confirm your booking by email. Nothing is booked or charged until then.',
                 'confirmed_title' => 'You’re booked in.',
                 'confirmed_body' => 'We’ve emailed you the details with a calendar invite. You can move or cancel your booking from the link in that email.',
             ],
@@ -52,7 +52,7 @@ class BookPage extends PageSchema
             'guide' => [
                 'where_note' => 'See your price before giving any personal details.',
                 'home_note' => 'Your price updates as you choose. Nothing is charged online.',
-                'when_note' => 'Pick an arrival time that suits you. You can move or cancel it later from your confirmation email.',
+                'when_note' => 'Tell us what suits you: the days, an arrival time and when to start.',
                 'details_note' => 'We only use your details for this booking. Your address and access notes are shared with our team only.',
                 'help_label' => 'Need help? Call',
             ],

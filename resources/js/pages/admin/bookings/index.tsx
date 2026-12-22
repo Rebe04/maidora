@@ -121,8 +121,19 @@ export default function BookingsIndex({ bookings, filters, counts, crews }: Book
                         {bookings.data.map((booking) => (
                             <li key={booking.id} className="relative flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:flex-nowrap sm:px-5">
                                 <div className="w-28 shrink-0">
-                                    <p className="text-ink text-sm font-semibold">{formatDayOf(booking.startsAt)}</p>
-                                    <p className="text-ink-soft text-xs">{booking.windowLabel}</p>
+                                    {booking.isRequest ? (
+                                        <>
+                                            <p className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
+                                                Request
+                                            </p>
+                                            <p className="text-ink-soft mt-0.5 text-xs">Call to arrange</p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <p className="text-ink text-sm font-semibold">{formatDayOf(booking.startsAt)}</p>
+                                            <p className="text-ink-soft text-xs">{booking.windowLabel}</p>
+                                        </>
+                                    )}
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <Link

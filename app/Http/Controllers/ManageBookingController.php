@@ -24,6 +24,8 @@ use LogicException;
 /**
  * The customer's own page for a booking, opened from the signed link in their emails:
  * see it, move it or cancel it (skip it, for a regular clean's visit) until the cut-off.
+ * A website request the office hasn't confirmed can't be moved here (the office calls
+ * to agree the time), only withdrawn.
  */
 class ManageBookingController extends Controller
 {
@@ -48,8 +50,15 @@ class ManageBookingController extends Controller
                 'address' => $booking->address->oneLine(),
                 'price' => $booking->price_final ?? $booking->price_estimate,
                 'regular' => $booking->series_id !== null,
+                // A website request not arranged yet: what they asked for, instead of a day nobody agreed.
+                'preferences' => $booking->hasPlaceholderTime()
+                    ? collect($booking->preferenceRows())->map(fn (string $value, string $label) => ['label' => $label, 'value' => $value])->values()->all()
+                    : null,
+                // A request the office hasn't confirmed: they call to agree any change.
+                'request' => $booking->isRequest(),
             ],
-            'canChange' => $this->canChange($booking),
+            'canMove' => $this->canChange($booking) && ! $booking->isRequest(),
+            'canCancel' => $this->canCancel($booking),
             'cutoffHours' => Settings::bookings()['cancel_cutoff_hours'],
             'windows' => array_map(fn (array $window) => ['key' => $window['key'], 'label' => $window['label']], Settings::bookings()['windows']),
             'urls' => [
@@ -94,6 +103,9 @@ class ManageBookingController extends Controller
             'window_key' => ['required', 'string', Rule::in(array_column(Settings::bookings()['windows'], 'key'))],
         ], ['window_key.in' => 'Choose an arrival time.']);
 
+        if ($booking->isRequest()) {
+            return back()->withErrors(['form' => $this->callUs('We’ll call you to agree the day and time. If something has changed, please ')]);
+        }
         if (! $this->canChange($booking)) {
             return back()->withErrors(['form' => $this->tooLate()]);
         }
@@ -124,7 +136,7 @@ class ManageBookingController extends Controller
         if ($booking->status === BookingStatus::Cancelled && $booking->cancelled_by === 'customer') {
             return back()->with('success', $booking->series_id !== null ? 'This visit is skipped.' : 'Your booking is cancelled.');
         }
-        if (! $this->canChange($booking)) {
+        if (! $this->canCancel($booking)) {
             return back()->withErrors(['form' => $this->tooLate()]);
         }
 
@@ -156,10 +168,22 @@ class ManageBookingController extends Controller
             && $booking->starts_at->subHours(Settings::bookings()['cancel_cutoff_hours'])->isFuture();
     }
 
+    /** A request whose time nobody agreed yet can be withdrawn any time; anything else until the cut-off. */
+    private function canCancel(Booking $booking): bool
+    {
+        return $booking->hasPlaceholderTime() ? $booking->status->holdsSlot() : $this->canChange($booking);
+    }
+
     private function tooLate(): string
+    {
+        return $this->callUs('This booking can’t be changed online any more. Please ');
+    }
+
+    /** `$lead` ends where "call us on …" goes. */
+    private function callUs(string $lead): string
     {
         $phone = Settings::publicContact()['phone'] ?? null;
 
-        return 'This booking can’t be changed online any more. Please '.($phone ? "call us on {$phone}" : 'contact us').'.';
+        return $lead.($phone ? "call us on {$phone}" : 'contact us').'.';
     }
 }

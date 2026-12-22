@@ -130,31 +130,33 @@ Frontend (`components/site/booking/wizard.tsx`, `types.ts`, `calendar-picker.tsx
 
 ### B4. Correos, link del cliente y admin (≈5–7 h)
 
-- [ ] Correo al cliente (`BookingRequested`) y al equipo (`TeamBookingMail`): si la reserva es una solicitud online sin confirmar, mostrar las preferencias:
+- [x] Correo al cliente (`BookingRequested`) y al equipo (`TeamBookingMail`): si la reserva es una solicitud online sin confirmar, mostrar las preferencias:
   - días;
   - franja;
   - inicio (ASAP o la fecha);
   - limpiezas por semana.
 
   No mostrar la fecha provisional. Sin .ics hasta que se confirme.
-- [ ] Mensaje final del asistente: siempre los textos de "pendiente". Revisar que el texto por defecto de Pages → Book diga que se los llamará para acordar el día.
-- [ ] Textos por defecto de Pages → Book que ya no son ciertos. Cambiarlos también en el contenido guardado si siguen siendo los de fábrica, como en la migración de "Join Our Team":
+- [x] Mensaje final del asistente: siempre los textos de "pendiente". Revisar que el texto por defecto de Pages → Book diga que se los llamará para acordar el día.
+- [x] Textos por defecto de Pages → Book que ya no son ciertos. Cambiarlos también en el contenido guardado si siguen siendo los de fábrica, como en la migración de "Join Our Team":
   - `success.pending_body` dice "The time you chose is held for you meanwhile";
   - `guide.when_note` dice "Pick an arrival time… You can move or cancel it later from your confirmation email".
-- [ ] Link del cliente (`ManageBookingController` y `booking-manage.tsx`): mientras está pendiente, mostrar las preferencias, ocultar "move" y dejar "cancel". El reschedule del backend rechaza las solicitudes pendientes.
-- [ ] Admin, ficha de la reserva (`admin/bookings/show.tsx`):
+- [x] Link del cliente (`ManageBookingController` y `booking-manage.tsx`): mientras está pendiente, mostrar las preferencias, ocultar "move" y dejar "cancel". El reschedule del backend rechaza las solicitudes pendientes.
+- [x] Admin, ficha de la reserva (`admin/bookings/show.tsx`):
   - una tarjeta "Customer's preferences" con días, franja, inicio y limpiezas por semana;
   - el aviso "Wants N cleans a week";
   - el botón **"Add another weekly day"** (fecha, hora y equipo), que crea otra reserva igual con `placeAt()` y registra el evento.
-- [ ] Admin, lista y calendario: las solicitudes online pendientes se distinguen, por ejemplo con la etiqueta "Request".
-- [ ] Tests: el contenido de los correos, la ficha con preferencias, "Add another weekly day" y el link del cliente sin reschedule.
+- [x] Admin, lista y calendario: las solicitudes online pendientes se distinguen, por ejemplo con la etiqueta "Request".
+- [x] Tests: el contenido de los correos, la ficha con preferencias, "Add another weekly day" y el link del cliente sin reschedule.
+
+**Hecho (2026-12-21).** Una columna más, `placeholder_time`, en la misma migración de preferencias (todavía sin desplegar). Se pone en true al crear la solicitud y vuelve a false cuando la oficina la mueve, le asigna equipo, la confirma o la marca como resuelta. Mientras está en true, nadie ve la fecha provisional: los correos, el link del cliente, la lista ("Request · Call to arrange") y el calendario (etiqueta "Request") muestran las preferencias. Si se cancela o se rechaza, el correo también muestra las preferencias. Ninguna solicitud pendiente se puede mover desde el link del cliente; si la fecha todavía es provisional, se puede cancelar aunque falten menos horas que el corte. "Add another weekly day" (`AnotherWeeklyDayController`) crea la copia pendiente, sin booking fee y con origen Online, así que al confirmarla arranca su propia serie semanal. Queda registrada en el historial de ambas reservas. Textos nuevos de Pages → Book, con su migración `2026_12_21_000003`. 7 tests en `BookingRequestsTest`.
 
 **Listo cuando:** la oficina ve todo lo que pidió el cliente, lo agenda con las herramientas de siempre, y el cliente nunca recibe una fecha que nadie acordó.
 
 ## 4. Cierre
 
-- [ ] Suite completa en verde, `npm run types`, lint y Pint.
-- [ ] `npm run build:ssr` y reiniciar SSR. Recorrer /book en escritorio y celular (Chrome MCP).
+- [x] Suite completa en verde (444), `tsc`, ESLint, Prettier y Pint.
+- [x] `npm run build:ssr`. Revisados en Chrome el link del cliente, la ficha del admin con "Add another weekly day" y la lista (/book ya se había revisado en B2 y B3).
 - [ ] Deploy: `php artisan migrate --force` (columnas y franjas). Revisar en Settings → Online booking las franjas y los días ofrecidos.
 - [ ] Avisar al cliente: las reservas online ya no se confirman solas; la oficina las confirma desde Bookings, en la lista de pendientes.
 
