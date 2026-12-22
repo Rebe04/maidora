@@ -2,6 +2,7 @@
 
 namespace App\Bookings;
 
+use App\Enums\BookingFrequency;
 use Carbon\CarbonImmutable;
 
 /**
@@ -13,6 +14,9 @@ use Carbon\CarbonImmutable;
 final readonly class Preferences
 {
     public const ANY_DAY = 'any';
+
+    /** The most cleans a week a customer can ask for. */
+    public const MAX_VISITS_PER_WEEK = 5;
 
     /** How far to look for one of the preferred days (two weeks always holds one). */
     private const SEARCH_DAYS = 14;
@@ -33,7 +37,7 @@ final readonly class Preferences
      *
      * @param  array<string, mixed>  $data
      */
-    public static function fromRequest(array $data): self
+    public static function fromRequest(array $data, BookingFrequency $frequency): self
     {
         $days = in_array(self::ANY_DAY, $data['days'], true)
             ? [self::ANY_DAY]
@@ -43,8 +47,14 @@ final readonly class Preferences
             days: $days,
             windowKey: $data['window_key'],
             startDate: ($data['start'] ?? 'asap') === 'date' ? CarbonImmutable::parse($data['start_date'])->startOfDay() : null,
-            visitsPerWeek: (int) ($data['visits_per_week'] ?? 1),
+            visitsPerWeek: self::visitsFor($data['visits_per_week'] ?? null, $frequency),
         );
+    }
+
+    /** Cleans a week that count: what was asked for (1–5) for a weekly clean, one for anything else. */
+    public static function visitsFor(mixed $requested, BookingFrequency $frequency): int
+    {
+        return $frequency === BookingFrequency::Weekly ? max(1, min(self::MAX_VISITS_PER_WEEK, (int) $requested)) : 1;
     }
 
     /** The first day a website customer can ask to start on: today plus the notice period. */

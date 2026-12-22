@@ -11,6 +11,7 @@ export function BookingSummary({ form, wizard, quote }: { form: BookingForm; wiz
     const rows: [string, string | null][] = [
         ['Service', service?.title ?? null],
         ['How often', service?.asksFrequency ? (frequency?.label ?? null) : null],
+        ['Cleans a week', form.visits_per_week > 1 ? String(form.visits_per_week) : null],
         ['Home', `${form.bedrooms} bed · ${form.bathrooms} bath`],
         ['Hours', quote.booked ? duration(quote.booked) : null],
         ['Extras', extras.length ? extras.map((extra) => extra.name).join(', ') : null],
@@ -39,6 +40,13 @@ export function BookingSummary({ form, wizard, quote }: { form: BookingForm; wiz
                         <p className="text-linen/65 text-xs font-semibold tracking-[0.16em] uppercase">Price</p>
                         <p className="font-display mt-1 text-4xl text-white tabular-nums">{money(quote.price)}</p>
                         {quote.fee ? <p className="text-linen/65 mt-1 text-sm">Includes the {money(quote.fee)} booking fee.</p> : null}
+                        {form.visits_per_week > 1 && (
+                            // Every clean of the week is charged; the booking fee only once.
+                            <p className="mt-2 text-sm text-white">
+                                {form.visits_per_week} cleans a week: {money((quote.price - (quote.fee ?? 0)) * form.visits_per_week)} a week
+                                {quote.fee ? `, plus the ${money(quote.fee)} booking fee once` : ''}.
+                            </p>
+                        )}
                     </>
                 ) : (
                     <p className="text-linen/80 text-sm">We confirm the price with your booking.</p>

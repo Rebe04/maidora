@@ -252,6 +252,35 @@ class BookingPublicTest extends TestCase
         $this->assertNull(Booking::query()->sole()->preferred_date);
     }
 
+    public function test_a_weekly_request_can_ask_for_several_cleans_a_week(): void
+    {
+        $this->post('/book', $this->payload(['frequency' => 'weekly', 'visits_per_week' => 3, 'days' => [1, 3, 5]]))->assertSessionHasNoErrors();
+        $this->assertSame(3, Booking::query()->sole()->visits_per_week);
+        $this->assertSame([1, 3, 5], Booking::query()->sole()->preferred_days);
+
+        // "Any day" leaves the days to the office.
+        $this->post('/book', $this->payload(['email' => 'two@example.com', 'frequency' => 'weekly', 'visits_per_week' => 2]))->assertSessionHasNoErrors();
+        $this->assertSame(2, Booking::query()->latest('id')->first()->visits_per_week);
+    }
+
+    public function test_cleans_a_week_need_as_many_days_and_only_count_for_weekly_cleans(): void
+    {
+        $this->post('/book', $this->payload(['frequency' => 'weekly', 'visits_per_week' => 3, 'days' => [1, 3]]))
+            ->assertSessionHasErrors(['days' => 'Choose at least 3 days, or “Any day”.']);
+        foreach ([0, 6, 'two'] as $visits) {
+            $this->post('/book', $this->payload(['frequency' => 'weekly', 'visits_per_week' => $visits]))->assertSessionHasErrors('visits_per_week');
+        }
+        $this->assertSame(0, Booking::query()->count());
+
+        // Fortnightly, or a service that doesn't ask how often: once a week at most, whatever was sent.
+        $this->post('/book', $this->payload(['frequency' => 'fortnightly', 'visits_per_week' => 3, 'days' => [2]]))->assertSessionHasNoErrors();
+        $this->assertSame(1, Booking::query()->sole()->visits_per_week);
+
+        $this->service->update(['asks_frequency' => false]);
+        $this->post('/book', $this->payload(['email' => 'once@example.com', 'frequency' => 'weekly', 'visits_per_week' => 4, 'days' => [2]]))->assertSessionHasNoErrors();
+        $this->assertSame(1, Booking::query()->latest('id')->first()->visits_per_week);
+    }
+
     public function test_an_existing_customer_is_never_changed_and_their_address_is_reused_only_when_nothing_differs(): void
     {
         $customer = Customer::factory()->create(['name' => 'Ana Smith', 'email' => 'ana@example.com', 'phone' => '0400 000 000']);

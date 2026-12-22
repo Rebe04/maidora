@@ -113,13 +113,20 @@ Frontend (`components/site/booking/wizard.tsx`, `types.ts`, `calendar-picker.tsx
 
 ### B3. Días por semana con "Weekly" (≈3–4 h)
 
-- [ ] Debajo de "How often?", solo con *weekly*: "How many days per week should the clean occur?", con botones 1 a 5 (como la captura). Por defecto, 1.
-- [ ] Validación: `visits_per_week` entre 1 y 5, y solo vale más de 1 con *weekly* (si no, se guarda 1). Con días concretos, hacen falta tantos días elegidos como `visits_per_week`.
-- [ ] Al cambiar a otra frecuencia, se vuelve a 1.
-- [ ] Resumen y barra del celular: "× N cleans a week" y el total semanal.
-- [ ] Tests de validación y del total mostrado.
+- [x] Debajo de "How often?", solo con *weekly*: "How many days per week should the clean occur?", con botones 1 a 5 (como la captura). Por defecto, 1.
+- [x] Validación: `visits_per_week` entre 1 y 5, y solo vale más de 1 con *weekly* (si no, se guarda 1). Con días concretos, hacen falta tantos días elegidos como `visits_per_week`.
+- [x] Al cambiar a otra frecuencia, se vuelve a 1.
+- [x] Resumen y barra del celular: "× N cleans a week" y el total semanal.
+- [x] Tests de validación y del total mostrado.
 
 **Listo cuando:** un cliente semanal puede pedir 2 o 3 limpiezas por semana y el pedido llega con esa cantidad.
+
+**Hecho (2026-12-21):**
+- Botones 1–5 debajo de "How often?", solo con *Weekly*. Al cambiar la frecuencia vuelve a 1.
+- `Preferences::visitsFor()` solo deja más de una limpieza por semana si el servicio pregunta la frecuencia y es *weekly*. El backend aplica la misma regla.
+- Si se eligieron días concretos, tiene que haber al menos tantos como limpiezas por semana (validación `after()` en `StoreBookingRequest`, y también en el paso 3 del asistente).
+- El resumen muestra "Cleans a week" y "N cleans a week: $X a week, plus the $25 booking fee once". La barra del celular agrega "N cleans a week".
+- Tests: 2 nuevos en `BookingPublicTest`. Suite completa: 437 en verde. Probado en el navegador.
 
 ### B4. Correos, link del cliente y admin (≈5–7 h)
 

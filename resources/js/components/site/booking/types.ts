@@ -44,6 +44,8 @@ export type BookingForm = {
     /** The hours booked, in minutes; null books the time suggested for the home. */
     minutes: number | null;
     extras: number[];
+    /** Cleans a week (1–5), for a weekly clean; 1 otherwise. */
+    visits_per_week: number;
     /** The days that suit them: `['any']`, or weekdays. */
     days: PreferredDay[];
     window_key: string;
@@ -99,6 +101,13 @@ const dayFormat = new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'nume
 export const longDay = (date: string) => dayFormat.format(new Date(`${date}T00:00:00Z`));
 
 export const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** The most cleans a week a customer can ask for. */
+export const MAX_VISITS_PER_WEEK = 5;
+
+/** Cleans a week that count: only a weekly clean has more than one. */
+export const visitsPerWeek = (form: Pick<BookingForm, 'visits_per_week'>, frequency: string) =>
+    frequency === 'weekly' ? Math.min(MAX_VISITS_PER_WEEK, Math.max(1, Math.round(form.visits_per_week) || 1)) : 1;
 
 /** "Any day", or "Mon, Wed": the days that suit the customer, in words. */
 export const daysLabel = (days: PreferredDay[]) =>

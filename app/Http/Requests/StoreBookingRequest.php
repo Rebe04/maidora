@@ -7,11 +7,13 @@ use App\Bookings\Preferences;
 use App\Content\PriceEstimator;
 use App\Enums\BookingFrequency;
 use App\Http\Requests\Concerns\SingleLineInput;
+use App\Models\Service;
 use App\Models\ServiceArea;
 use App\Support\Settings;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /** A booking request made on the website (`/book`): the clean, the customer and when they would like it. */
 class StoreBookingRequest extends FormRequest
@@ -43,6 +45,8 @@ class StoreBookingRequest extends FormRequest
             'bedrooms' => ['required', Rule::in(PriceEstimator::BEDROOMS)],
             'bathrooms' => ['required', Rule::in(PriceEstimator::BATHROOMS)],
             'frequency' => ['required', Rule::enum(BookingFrequency::class)],
+            // Cleans a week, for a weekly clean (ignored otherwise).
+            'visits_per_week' => ['nullable', 'integer', 'between:1,'.Preferences::MAX_VISITS_PER_WEEK],
             // The hours booked (extras aside); empty books the time suggested for the home.
             'minutes' => BookingQuote::minutesRules($this->input('service_id')),
             'extras' => ['array', 'max:20'],
@@ -76,6 +80,32 @@ class StoreBookingRequest extends FormRequest
     /**
      * @return array<string, string>
      */
+    /** @return array<int, callable(Validator): void> */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->hasAny(['service_id', 'frequency', 'visits_per_week', 'days', 'days.*'])) {
+                    return;
+                }
+                // Two cleans a week need two days to happen on (or any day).
+                $visits = Preferences::visitsFor($this->input('visits_per_week'), self::frequencyFor($this->integer('service_id'), (string) $this->input('frequency')));
+                $days = (array) $this->input('days');
+                if (! in_array(Preferences::ANY_DAY, $days, true) && count($days) < $visits) {
+                    $validator->errors()->add('days', "Choose at least {$visits} days, or “Any day”.");
+                }
+            },
+        ];
+    }
+
+    /** How often a clean of this service repeats: only services that ask how often do. */
+    public static function frequencyFor(int $serviceId, string $frequency): BookingFrequency
+    {
+        return Service::query()->whereKey($serviceId)->value('asks_frequency')
+            ? (BookingFrequency::tryFrom($frequency) ?? BookingFrequency::Once)
+            : BookingFrequency::Once;
+    }
+
     public function messages(): array
     {
         return [
@@ -83,6 +113,7 @@ class StoreBookingRequest extends FormRequest
             'window_key.in' => 'Choose an arrival time.',
             'window_key.required' => 'Choose an arrival time.',
             'days.required' => 'Choose the days that suit you, or “Any day”.',
+            'visits_per_week.between' => 'Choose from 1 to '.Preferences::MAX_VISITS_PER_WEEK.' cleans a week.',
             'days.*.in' => 'Choose from the days shown.',
             'start.required' => 'Tell us when you’d like to start.',
             'start_date.required' => 'Choose the day you’d like to start.',

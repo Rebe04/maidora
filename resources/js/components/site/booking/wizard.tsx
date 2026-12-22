@@ -12,7 +12,16 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useId, useRef, useState, type FormEventHandler, type ReactNode } from 'react';
 import { CalendarPicker } from './calendar-picker';
 import { BookingSummary } from './summary';
-import { longDay, quoteFor, WEEKDAY_NAMES, type BookingForm, type BookingWizardData, type PreferredDay } from './types';
+import {
+    longDay,
+    MAX_VISITS_PER_WEEK,
+    quoteFor,
+    visitsPerWeek,
+    WEEKDAY_NAMES,
+    type BookingForm,
+    type BookingWizardData,
+    type PreferredDay,
+} from './types';
 
 const STEPS = ['Where', 'Your home', 'When', 'Your details', 'Review'] as const;
 
@@ -37,6 +46,7 @@ const FIELD_STEP: Record<string, number> = {
     suburb: 0,
     service_id: 0,
     frequency: 0,
+    visits_per_week: 0,
     bedrooms: 1,
     bathrooms: 1,
     minutes: 1,
@@ -65,6 +75,7 @@ const DRAFTED = [
     'suburb',
     'service_id',
     'frequency',
+    'visits_per_week',
     'bedrooms',
     'bathrooms',
     'minutes',
@@ -186,6 +197,7 @@ export function BookingWizard({
         suburb: '',
         service_id: wizard.services[0]?.id ?? null,
         frequency: 'weekly',
+        visits_per_week: 1,
         bedrooms: '3',
         bathrooms: '2',
         minutes: null,
@@ -209,6 +221,8 @@ export function BookingWizard({
     });
     const service = wizard.services.find((option) => option.id === data.service_id);
     const frequency = service?.asksFrequency ? data.frequency : 'once';
+    // Cleans a week: more than one only for a weekly clean.
+    const visits = visitsPerWeek(data, frequency);
     // Looked up on the page, so hours, rooms and extras change the price at once.
     const quote = quoteFor(service, data, frequency, wizard.extras);
     const suggested = service?.suggested[`${data.bedrooms}|${data.bathrooms}`];
@@ -246,6 +260,8 @@ export function BookingWizard({
             )
         )
             delete kept.frequency;
+        if (!Number.isInteger(kept.visits_per_week) || kept.visits_per_week! < 1 || kept.visits_per_week! > MAX_VISITS_PER_WEEK)
+            delete kept.visits_per_week;
         kept.days = Array.isArray(kept.days) ? kept.days.filter((day) => day === 'any' || wizard.days.includes(day)) : [];
         if (!wizard.windows.some((window) => window.key === kept.window_key)) delete kept.window_key;
         // A start day that has gone by (or is past how far ahead we take requests) is asked for again.
@@ -327,6 +343,7 @@ export function BookingWizard({
         }
         if (step === 2) {
             if (!data.days.length) return setStepError('Choose the days that suit you, or “Any day”.');
+            if (!data.days.includes('any') && data.days.length < visits) return setStepError(`Choose at least ${visits} days, or “Any day”.`);
             if (!data.window_key) return setStepError('Choose an arrival time.');
             if (data.start === 'date' && !data.start_date) return setStepError('Choose the day you’d like to start.');
         }
@@ -561,7 +578,28 @@ export function BookingWizard({
                                         name={`${id}-frequency`}
                                         options={wizard.frequencies}
                                         value={data.frequency}
-                                        onChange={(value) => update('frequency', value)}
+                                        onChange={(value) => {
+                                            // Only a weekly clean happens more than once a week.
+                                            setData((current) => ({
+                                                ...current,
+                                                frequency: value,
+                                                visits_per_week: value === 'weekly' ? current.visits_per_week : 1,
+                                            }));
+                                            clearErrors('frequency', 'visits_per_week');
+                                            setStepError(null);
+                                        }}
+                                    />
+                                )}
+                                {frequency === 'weekly' && (
+                                    <Choices
+                                        legend="How many days per week should the clean occur?"
+                                        name={`${id}-visits`}
+                                        options={Array.from({ length: MAX_VISITS_PER_WEEK }, (_, index) => ({
+                                            value: String(index + 1),
+                                            label: String(index + 1),
+                                        }))}
+                                        value={String(visits)}
+                                        onChange={(value) => update('visits_per_week', Number(value))}
                                     />
                                 )}
                             </>
@@ -666,7 +704,9 @@ export function BookingWizard({
                             <>
                                 <fieldset>
                                     <legend className={labelClass}>Which days suit you best?</legend>
-                                    <p className="text-ink-soft mt-1 text-sm">Choose as many as you like.</p>
+                                    <p className="text-ink-soft mt-1 text-sm">
+                                        {visits > 1 ? `Choose at least ${visits}, or “Any day”.` : 'Choose as many as you like.'}
+                                    </p>
                                     <div className="mt-3 flex flex-wrap gap-2">
                                         {(['any', ...wizard.days] as PreferredDay[]).map((day) => (
                                             <label key={day} className="relative">
@@ -1004,7 +1044,7 @@ export function BookingWizard({
 
             <div className="lg:col-span-4">
                 <div ref={setSummaryNode} className="space-y-5 lg:sticky lg:top-28">
-                    <BookingSummary form={{ ...data, frequency }} wizard={wizard} quote={quote} />
+                    <BookingSummary form={{ ...data, frequency, visits_per_week: visits }} wizard={wizard} quote={quote} />
                     {content.trust.visible && content.trust.items.length > 0 && (
                         <aside className="border-line bg-paper rounded-[2rem] border p-6 sm:p-7">
                             <h2 className="font-display text-ink text-xl leading-tight">{content.trust.title}</h2>
@@ -1034,7 +1074,13 @@ export function BookingWizard({
                                 <p className="text-ink text-sm font-semibold">Your clean</p>
                             )}
                             <p className="text-ink-soft mt-1 truncate text-xs">
-                                {[quote.booked ? duration(quote.booked) : null, `Step ${step + 1} of ${STEPS.length}`].filter(Boolean).join(' · ')}
+                                {[
+                                    quote.booked ? duration(quote.booked) : null,
+                                    visits > 1 ? `${visits} cleans a week` : null,
+                                    `Step ${step + 1} of ${STEPS.length}`,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
                             </p>
                         </div>
                         <button

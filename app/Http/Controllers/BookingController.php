@@ -64,7 +64,7 @@ class BookingController extends Controller
         $customer = $this->customerFor($email, $data);
         // Stored in a 500-character column; a long tracking link mustn't fail the booking.
         $referer = ($referer = $request->headers->get('referer')) === null ? null : mb_substr($referer, 0, 500);
-        $preferences = Preferences::fromRequest($data);
+        $preferences = Preferences::fromRequest($data, $frequency);
         // Where it waits until the office arranges it: the first preferred day, at the start of the window.
         $placeholder = $preferences->placeholderStart(Availability::make(), Settings::bookings()['days']);
 
